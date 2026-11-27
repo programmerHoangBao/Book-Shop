@@ -317,6 +317,9 @@ namespace back_end.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<Guid?>("CounterpartyStoreId")
+                        .HasColumnType("uuid");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -342,6 +345,9 @@ namespace back_end.Migrations
                     b.Property<int>("TransactionType")
                         .HasColumnType("integer");
 
+                    b.Property<Guid?>("TransferId")
+                        .HasColumnType("uuid");
+
                     b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -353,6 +359,10 @@ namespace back_end.Migrations
                     b.HasIndex("InventoryId");
 
                     b.HasIndex("UserId");
+
+                    b.HasIndex("TransferId", "TransactionType")
+                        .IsUnique()
+                        .HasFilter("\"TransferId\" IS NOT NULL");
 
                     b.ToTable("InventoryTransactions");
                 });

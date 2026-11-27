@@ -6,6 +6,10 @@
         Export = 2,
         Adjustment = 3,
         Return = 4,
-        Damage = 5
+        Damage = 5,
+        Stocktake = 6,
+        TransferOut = 7,
+        TransferPending = 8,
+        TransferReceived = 9
     }
 }

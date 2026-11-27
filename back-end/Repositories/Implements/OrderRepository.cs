@@ -137,19 +137,6 @@ namespace back_end.Repositories.Implements
 
                 foreach (var reservation in reservations)
                 {
-                    var inventory = await _context.Inventories
-                        .Where(candidate => candidate.Id == reservation.InventoryId)
-                        .Select(candidate => new
-                        {
-                            candidate.Quantity,
-                            candidate.ReservedQuantity
-                        })
-                        .FirstOrDefaultAsync();
-                    if (inventory == null)
-                    {
-                        throw new InvalidOperationException("Reserved inventory for the order was not found.");
-                    }
-
                     int updatedInventory = await _context.Inventories
                         .Where(candidate => candidate.Id == reservation.InventoryId &&
                             candidate.ReservedQuantity >= reservation.Quantity)
@@ -164,14 +151,16 @@ namespace back_end.Repositories.Implements
                         throw new InvalidOperationException("Reserved inventory could not be released.");
                     }
 
+                    int onHand = await _context.Inventories.Where(candidate => candidate.Id == reservation.InventoryId)
+                        .Select(candidate => candidate.Quantity).SingleAsync();
                     _context.InventoryTransactions.Add(new InventoryTransactionEntity
                     {
                         InventoryId = reservation.InventoryId,
                         UserId = userId,
                         TransactionType = TransactionType.Adjustment,
                         Quantity = reservation.Quantity,
-                        QuntityBefore = inventory.Quantity,
-                        QuantityAfter = inventory.Quantity,
+                        QuntityBefore = onHand,
+                        QuantityAfter = onHand,
                         Reason = $"Released reservation for cancelled order {order.OrderCode}"
                     });
                 }
@@ -483,6 +472,7 @@ namespace back_end.Repositories.Implements
                 string reservationReason = $"Reserved for order {order.OrderCode}";
                 bool orderUsesStore = await _context.InventoryTransactions.AnyAsync(transaction =>
                     transaction.Reason == reservationReason &&
+                    transaction.TransactionType == TransactionType.Adjustment &&
                     !transaction.IsDeleted &&
                     transaction.Inventory != null &&
                     transaction.Inventory.StoreId == storeId.Value);
@@ -649,6 +639,7 @@ namespace back_end.Repositories.Implements
             string reservationReason = $"Reserved for order {order.OrderCode}";
             return _context.InventoryTransactions.AnyAsync(transaction =>
                 transaction.Reason == reservationReason &&
+                transaction.TransactionType == TransactionType.Adjustment &&
                 !transaction.IsDeleted &&
                 transaction.Inventory != null &&
                 transaction.Inventory.StoreId == storeId);
@@ -699,6 +690,7 @@ namespace back_end.Repositories.Implements
                     int updated = await _context.Inventories
                         .Where(inventory => inventory.Id == inventoryId &&
                             !inventory.IsDeleted &&
+                            inventory.Quantity == stock.Quantity &&
                             inventory.AvailableQuantity >= reserveQuantity)
                         .ExecuteUpdateAsync(setters => setters
                             .SetProperty(inventory => inventory.AvailableQuantity,

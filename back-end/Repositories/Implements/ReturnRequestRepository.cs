@@ -136,6 +136,7 @@ namespace back_end.Repositories.Implements
                 string reservationReason = $"Reserved for order {returnRequest.Order.OrderCode}";
                 bool returnBelongsToStore = await _context.InventoryTransactions.AnyAsync(inventoryTransaction =>
                     inventoryTransaction.Reason == reservationReason &&
+                    inventoryTransaction.TransactionType == TransactionType.Adjustment &&
                     !inventoryTransaction.IsDeleted &&
                     inventoryTransaction.Inventory != null &&
                     inventoryTransaction.Inventory.StoreId == storeId.Value);

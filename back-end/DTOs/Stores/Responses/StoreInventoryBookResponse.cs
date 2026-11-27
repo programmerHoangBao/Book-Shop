@@ -4,6 +4,7 @@ namespace back_end.DTOs.Stores.Responses
 {
     public class StoreInventoryBookResponse
     {
+        public Guid InventoryId { get; set; }
         public Guid BookId { get; set; }
         public string Name { get; set; } = string.Empty;
         public string? Author { get; set; }

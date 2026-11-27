@@ -75,7 +75,38 @@ Store read/search endpoints are public. Store administration requires `Admin`. I
 | `GET /api/store/search` | Search stores by key and deletion flag. Query: optional `key`, `isDeleted` (default true), `pageNumber` (default 1), `pageSize` (default 10). | `200 S002`; pagination object with store items. | `400 E001`; `404 E005`; `500 E002`; `429`. |
 | `GET /api/store/{storeId}/books` | List inventory for store. Path: `storeId` GUID; query `pageNumber` (default 1), `pageSize` (default 10). | `200 S002`; paged inventory book records. | `400 E001`; `404 E018` store missing; `403 E017` access denied/unassigned store; `500 E002`; `401`/`403`; `429`. |
 
-### Users — `/api/user`
+#### Record stock movements
+
+Use `GET /api/store/{storeId}/books` to find the `inventoryId`. Admins can operate on any active store. Managers can issue, adjust, and dispatch stock at their assigned store and confirm receipts addressed to that store.
+
+The routes below are relative to `/api/store/{storeId}/inventory`. All writes return `200 S002` with the recorded movement in `data`. For outbound stock, adjustments, and dispatch, send a new nonempty GUID in `requestId` and a nonblank `reason` of up to 1,000 characters. The movement's `id` equals `requestId`. Reuse the same ID when retrying an uncertain write. If it has already committed, `409 E040` prevents a second movement. Look it up with `GET /api/store/{storeId}/inventory/history?transactionId={requestId}`.
+
+| Method and relative route | JSON body example | Effect |
+|---|---|---|
+| `POST /{inventoryId}/outbound` | `{"requestId":"55e2c8c0-9fae-4f15-b050-338ef535b2e1","quantity":2,"reason":"Issued to the book fair"}` | Deducts a positive number of available copies from physical and available stock. |
+| `POST /{inventoryId}/adjustments` | `{"requestId":"9a5a19f7-6d0d-48fc-84ff-ced810994686","type":"Damage","quantity":1,"reason":"Torn cover"}` | `Damage` moves available copies to damaged stock and preserves the physical count. `Return` adds physically returned, saleable copies to physical and available stock. Both require positive quantities. |
+| `POST /{inventoryId}/adjustments` | `{"requestId":"7957b43f-594b-4584-9b28-837b3b539da5","type":"Stocktake","quantity":12,"reason":"Shelf count"}` | Sets the physical count to the supplied total, including reserved and damaged copies. Zero is valid. Available stock becomes the count minus reserved and damaged stock. The movement records the absolute size of the correction. |
+| `POST /{inventoryId}/transfers` | `{"requestId":"0fe2919c-bd30-4ab7-bcff-d92e60ab4179","destinationStoreId":"13d18e31-64b3-49f4-9d86-e3d0f93ea960","quantity":3,"reason":"Replenish east store"}` | Dispatches a positive quantity to a different active store. Decreases physical and available stock at the source and increases incoming stock at the destination, creating its inventory row if needed. Returns the source movement with `transferId` equal to `requestId`. |
+| `POST /transfers/{transferId}/receive` | Empty body. Use the destination store in the URL. | Receives the full dispatch. Moves the units from incoming to physical and available stock. A subsequent receipt returns the original receipt movement. |
+
+The source and destination each see their own transfer movements in history. `TransferOut`, `TransferPending`, and `TransferReceived` share a `transferId`. Each has the other store's ID in `counterpartyStoreId`. These two fields are null on other movements. Incoming units become saleable only upon receipt. Manual return adjustments affect inventory only and do not issue refunds.
+
+Invalid input returns `400 E001`. Store assignment failures return `403 E017`. A missing inventory, an inventory outside the specified store, or a transfer outside the receiving store returns `404 E005`. A missing or deleted store returns `404 E018`. Insufficient available stock or a stocktake below reserved plus damaged units returns `409 E025`. A concurrent change or a stock balance exceeding the supported integer range returns `409 E039`. After a concurrency conflict, retry with the original request ID or transfer ID. Authentication and global rate limits also apply.
+
+#### Inventory movement history
+
+`GET /api/store/{storeId}/inventory/history` returns the store's movement records, newest first. Admins can read any active store. Managers can read their assigned active store. The existing store book listing includes the `inventoryId` of each stock record.
+
+| Query parameter | Meaning |
+|---|---|
+| `bookId`, `transactionId`, `transferId` | Optional GUID filters. Supply `transferId` to list all movements for one transfer at this store. Filters can be combined. |
+| `pageNumber`, `pageSize` | Default to 1 and 10. Page sizes range from 1 to 100. |
+
+A successful response is `200 S002`. The paginated `data.items` include `id`, `inventoryId`, `storeId`, `bookId`, `userId`, `transactionType` (name), `quantity`, `quantityBefore`, `quantityAfter`, `reason`, and `createdAt` (UTC). The before and after quantities represent physical stock. Order reservations can have identical before and after values. Existing imports and reservations appear alongside manual movements, including movements for subsequently archived books.
+
+For example, `GET /api/store/550e8400-e29b-41d4-a716-446655440000/inventory/history?pageSize=20` retrieves the first 20 movements. Invalid filters or pagination return `400 E001`, an unassigned manager receives `403 E017`, and a missing or deleted store returns `404 E018`.
+
+### Users - `/api/user`
 Profile get/update endpoints require any authenticated user; service-level ownership checks apply. Create requires `Manager` or `Admin`. Delete/restore operations require `Manager`, `Admin`, or `Employee` and may be further restricted by store/role rules.
 
 | Method and route | Function and input | Success output | Other possible responses |
@@ -244,6 +275,8 @@ Requires `Admin`. Dates are UTC timestamps; `startDate` is inclusive and `endDat
 | `E036` | 400 | The requested return items or quantities are invalid. | Invalid return detail. |
 | `E037` | 409 | Only pending return requests can be confirmed. | Invalid return state. |
 | `E038` | 403 | You are not assigned to the requested store. | Manager lacks store assignment. |
+| `E039` | 409 | The inventory movement conflicts with the current stock state. | Concurrent inventory change or unsupported balance. |
+| `E040` | 409 | The inventory request ID has already been used. | The transaction ID is already recorded. |
 
 > Error lists above summarize known service and middleware branches. Some infrastructure failures can surface as `E002`; authorization challenges and rate-limit rejections use framework response formats. Response bodies and status codes should be treated as implementation behavior and may change with configuration.
 
@@ -538,7 +571,7 @@ The following are illustrative `data` values for the corresponding successful re
 | `GET /api/store/{Id}` | `{"id":"550e8400-e29b-41d4-a716-446655440000","storeCode":"ST-001","address":"12 Main Street","createdAt":"2026-11-14T08:00:00Z","updatedAt":null,"isDeleted":false}` |
 | `GET /api/store/deleted` | `{"items":[{"id":"550e8400-e29b-41d4-a716-446655440000","storeCode":"ST-001","address":"12 Main Street","isDeleted":true}],"currentPage":1,"pageSize":10,"totalItems":1,"totalPages":1}` |
 | `GET /api/store/search` | `{"items":[{"id":"550e8400-e29b-41d4-a716-446655440000","storeCode":"ST-001","address":"12 Main Street","createdAt":"2026-11-14T08:00:00Z","updatedAt":null,"isDeleted":false}],"currentPage":1,"pageSize":10,"totalItems":1,"totalPages":1}` |
-| `GET /api/store/{storeId}/books` | `{"items":[{"bookId":"550e8400-e29b-41d4-a716-446655440000","name":"The Example","author":"A. Writer","publisher":"North Press","price":19.99,"status":"Available","quantity":10,"reservedQuantity":2,"availableQuantity":8,"damagedQuantity":0,"incomingQuantity":0,"imageUrls":[]}],"currentPage":1,"pageSize":10,"totalItems":1,"totalPages":1}` |
+| `GET /api/store/{storeId}/books` | `{"items":[{"inventoryId":"550e8400-e29b-41d4-a716-446655440001","bookId":"550e8400-e29b-41d4-a716-446655440000","name":"The Example","author":"A. Writer","publisher":"North Press","price":19.99,"status":"Available","quantity":10,"reservedQuantity":2,"availableQuantity":8,"damagedQuantity":0,"incomingQuantity":0,"imageUrls":[]}],"currentPage":1,"pageSize":10,"totalItems":1,"totalPages":1}` |
 | `POST /api/user` | `{"id":"550e8400-e29b-41d4-a716-446655440000","email":"sam@example.com","fullName":"Sam Staff","role":"Employee","phoneNumber":"0123456789","avatarUrl":null,"enabled":true,"createdAt":"2026-11-14T08:00:00Z","storeId":"550e8400-e29b-41d4-a716-446655440001"}` |
 | `GET /api/user?Id={guid}` | `{"id":"550e8400-e29b-41d4-a716-446655440000","email":"ari@example.com","fullName":"Ari Reader","role":"Customer","phoneNumber":null,"avatarUrl":null,"enabled":true,"createdAt":"2026-11-14T08:00:00Z","updatedAt":null,"isDeleted":false,"storeInfo":null}` |
 | `GET /api/user/email` | `{"id":"550e8400-e29b-41d4-a716-446655440000","email":"ari@example.com","fullName":"Ari Reader","role":"Customer","phoneNumber":null,"avatarUrl":null,"enabled":true,"createdAt":"2026-11-14T08:00:00Z","updatedAt":null,"isDeleted":false,"storeInfo":null}` |

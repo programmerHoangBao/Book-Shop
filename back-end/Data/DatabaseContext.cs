@@ -165,6 +165,10 @@ namespace back_end.Data
                 .HasIndex(it => it.UserId);
             modelBuilder.Entity<InventoryTransactionEntity>()
                 .HasIndex(it => it.InventoryId);
+            modelBuilder.Entity<InventoryTransactionEntity>()
+                .HasIndex(it => new { it.TransferId, it.TransactionType })
+                .IsUnique()
+                .HasFilter("\"TransferId\" IS NOT NULL");
 
             // Cart
             modelBuilder.Entity<CartEntity>()

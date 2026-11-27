@@ -11,6 +11,8 @@ namespace back_end.Entities
         public Guid Id { get; set; } = Guid.CreateVersion7();
 
         public Guid InventoryId { get; set; }
+        public Guid? TransferId { get; set; }
+        public Guid? CounterpartyStoreId { get; set; }
 
         public Guid UserId { get; set; }
 

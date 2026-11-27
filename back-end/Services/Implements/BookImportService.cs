@@ -11,11 +11,11 @@ namespace back_end.Services.Implements
 {
     public class BookImportService : IBookImportService
     {
-        private readonly IBookService _bookService;
+        private readonly IServiceScopeFactory _scopeFactory;
 
-        public BookImportService(IBookService bookService)
+        public BookImportService(IServiceScopeFactory scopeFactory)
         {
-            _bookService = bookService;
+            _scopeFactory = scopeFactory;
         }
 
         public Task<ApiResponse<object?>> ImportNewBooksAsync(ImportBooksFileRequest request) =>
@@ -74,9 +74,12 @@ namespace back_end.Services.Implements
 
                 try
                 {
+                    // Each row commits independently and must see the latest stock balance.
+                    await using var scope = _scopeFactory.CreateAsyncScope();
+                    var bookService = scope.ServiceProvider.GetRequiredService<IBookService>();
                     ApiResponse<object?> response = importNewBooks
-                        ? await _bookService.AddNewBookToInventoryAsync(CreateNewBookRequest(row.Values, request.StoreId))
-                        : await AddExistingBookAsync(row.Values, request.StoreId);
+                        ? await bookService.AddNewBookToInventoryAsync(CreateNewBookRequest(row.Values, request.StoreId))
+                        : await AddExistingBookAsync(bookService, row.Values, request.StoreId);
 
                     if (!response.IsSuccess)
                     {
@@ -120,7 +123,8 @@ namespace back_end.Services.Implements
             return ApiResponse<object?>.Response(MessageRecord.Success, data: result);
         }
 
-        private async Task<ApiResponse<object?>> AddExistingBookAsync(
+        private static async Task<ApiResponse<object?>> AddExistingBookAsync(
+            IBookService bookService,
             Dictionary<string, string?> values,
             Guid? storeId)
         {
@@ -131,7 +135,7 @@ namespace back_end.Services.Implements
             }
 
             int quantity = ParseQuantity(Get(values, "quantity", "qty"));
-            return await _bookService.AddExistingBookToInventoryAsync(bookId,
+            return await bookService.AddExistingBookToInventoryAsync(bookId,
                 new AddExistingBookToInventoryRequest { StoreId = storeId, Quantity = quantity });
         }
 

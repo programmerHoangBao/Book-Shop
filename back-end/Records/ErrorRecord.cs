@@ -87,6 +87,12 @@ public sealed record ErrorRecord(
     public static readonly ErrorRecord InsufficientStock =
         new("E025", "The requested quantity exceeds available stock.", StatusCodes.Status409Conflict);
 
+    public static readonly ErrorRecord InventoryConflict =
+        new("E039", "The inventory movement conflicts with the current stock state.", StatusCodes.Status409Conflict);
+
+    public static readonly ErrorRecord InventoryRequestAlreadyUsed =
+        new("E040", "The inventory request ID has already been used.", StatusCodes.Status409Conflict);
+
     public static readonly ErrorRecord CartEmpty =
         new("E026", "The cart has no books to order.", StatusCodes.Status400BadRequest);
 

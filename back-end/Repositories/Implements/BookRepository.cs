@@ -187,6 +187,7 @@ namespace back_end.Repositories.Implements
                     .ThenInclude(book => book.Images)
                 .OrderBy(inventory => inventory.Book!.Name)
                 .ThenBy(inventory => inventory.BookId)
+                .ThenBy(inventory => inventory.Id)
                 .Skip((pageNumber - 1) * pageSize)
                 .Take(pageSize)
                 .ToListAsync();
