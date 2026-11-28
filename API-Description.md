@@ -44,10 +44,28 @@ Public reads do not require authentication. Book creation/import, inventory chan
 | `GET /api/books/{bookId}/promotions` | Get eligible promotion suggestions for a book. Path: `bookId`; query: `pageNumber` (default 1), `pageSize` (default 10). | `200 S002`; paged promotion suggestions. | `400 E001`; `404 E005`; `500 E002`; `429`. |
 | `GET /api/books` | Cursor-page active/public books. Query: `cursor` (optional), `pageSize` (default 10). | `200 S002`; `data.items` plus `data.nextCursor`. | `400 E001`; `500 E002`; `429`. |
 | `GET /api/books/deleted` | Page through deleted books. Query: `pageNumber` (default 1), `pageSize` (default 10). | `200 S002`; paginated book data. | `400 E001`; `404 E005`; `500 E002`; `401`/`403`; `429`. |
-| `GET /api/books/deleted/search` | Search deleted books. Query DTO: optional `key`, optional `book` status, optional `isDeleted`, `pageNumber` (default 1), `pageSize` (default 10). | `200 S002`; paginated matching books. | `400 E001`; `404 E005`; `500 E002`; `401`/`403`; `429`. |
-| `GET /api/books/search` | Search active books. Query DTO: optional `key`, optional `book` status, optional `isDeleted`, `pageNumber` (default 1), `pageSize` (default 10). | `200 S002`; paginated matching books. | `400 E001`; `404 E005`; `500 E002`; `429`. |
+| `GET /api/books/deleted/search` | Search deleted books with the catalog query parameters below. Requires Admin or Manager. | `200 S002` with `data.items`, `currentPage`, `pageSize`, `totalItems`, and `totalPages`. | `400 E001`, `401`, `403`, `429`, `500 E002`. |
+| `GET /api/books/search` | Search non-deleted books with the catalog query parameters below. Public. | `200 S002` with the requested page as an array in `data`. | `400 E001`, `429`, `500 E002`. |
 
-### Categories — `/api/category`
+#### Catalog search parameters
+
+Both search routes combine all supplied filters before sorting and pagination. Omit `key` to browse using filters alone. The route determines deletion scope even when a client supplies the legacy `isDeleted` parameter.
+
+| Parameter | Meaning |
+|---|---|
+| `key` | Case-insensitive, typo-tolerant word matching across title, author, publisher, description, and active category names. A match on any search word qualifies. |
+| `categoryId` | GUID of an active category directly assigned to the book. |
+| `publisher` | Exact publisher name, ignoring case and surrounding query whitespace. |
+| `book` | Book status, for example `Available` or `OutOfStock`. |
+| `minPrice`, `maxPrice` | Inclusive, nonnegative prices. Either bound can be supplied independently. |
+| `minRating`, `maxRating` | Inclusive average rating from 0 through 5, based on non-deleted reviews. A rating filter excludes unrated books. |
+| `inStock` | `true` requires a non-deleted store inventory row with positive available quantity. `false` includes books with no available copies, including those without inventory rows. Deleted stores are excluded. |
+| `sortBy` | `PriceAsc`, `PriceDesc`, `BestSelling` (all-time units on completed, non-deleted orders), `Rating` (highest average first, unrated last), `Newest` (creation time descending), or `Relevance`. |
+| `pageNumber`, `pageSize` | One-based page, default 1. Page size defaults to 10 and accepts 1 through 100. |
+
+Public keyword searches default to relevance. Exact titles take priority, followed by keyword similarity and catalog rank. Without a keyword, relevance uses catalog rank. Deleted searches default to the most recently updated book. Every sort uses the book ID to break ties. Invalid sort values, reversed ranges, and invalid bounds return `400 E001`.
+
+### Categories - `/api/category`
 Read active category endpoints are public. Create/update/delete/restore and deleted-category listing require `Admin`.
 
 | Method and route | Function and input | Success output | Other possible responses |
@@ -331,8 +349,8 @@ Examples use illustrative IDs and data. Query examples can be appended to the ro
 | `GET /api/books/{bookId}/promotions` | `GET /api/books/550e8400-e29b-41d4-a716-446655440000/promotions?pageNumber=1&pageSize=10` |
 | `GET /api/books` | `GET /api/books?pageSize=10` (next page example: `?cursor=eyJ...&pageSize=10`) |
 | `GET /api/books/deleted` | `GET /api/books/deleted?pageNumber=1&pageSize=10` |
-| `GET /api/books/deleted/search` | `GET /api/books/deleted/search?key=history&isDeleted=true&pageNumber=1&pageSize=10` |
-| `GET /api/books/search` | `GET /api/books/search?key=history&book=Available&isDeleted=false&pageNumber=1&pageSize=10` |
+| `GET /api/books/deleted/search` | `GET /api/books/deleted/search?key=history&maxPrice=30&sortBy=Newest&pageSize=10` |
+| `GET /api/books/search` | `GET /api/books/search?categoryId=550e8400-e29b-41d4-a716-446655440001&minPrice=10&maxPrice=30&minRating=4&inStock=true&sortBy=BestSelling` |
 | `POST /api/category` | `{"name":"History","parentId":null,"isActive":true}` |
 | `PUT /api/category` | `{"categoryId":"550e8400-e29b-41d4-a716-446655440000","name":"World History","parentId":null,"isActive":true}` |
 | `DELETE /api/category/{categoryId}` | `DELETE /api/category/550e8400-e29b-41d4-a716-446655440000` (no body) |
@@ -580,7 +598,7 @@ The following are illustrative `data` values for the corresponding successful re
 | `GET /api/books` | `{"items":[{"id":"550e8400-e29b-41d4-a716-446655440000","name":"The Example"}],"nextCursor":null}` |
 | `GET /api/books/deleted` | `{"items":[{"id":"550e8400-e29b-41d4-a716-446655440000","name":"Archived Example"}],"currentPage":1,"pageSize":10,"totalItems":1,"totalPages":1}` |
 | `GET /api/books/deleted/search` | `{"items":[{"id":"550e8400-e29b-41d4-a716-446655440000","name":"Archived Example"}],"currentPage":1,"pageSize":10,"totalItems":1,"totalPages":1}` |
-| `GET /api/books/search` | `{"items":[{"id":"550e8400-e29b-41d4-a716-446655440000","name":"The Example"}],"currentPage":1,"pageSize":10,"totalItems":1,"totalPages":1}` |
+| `GET /api/books/search` | `[{"id":"550e8400-e29b-41d4-a716-446655440000","name":"The Example","author":"A. Writer","publisher":"North Press","description":"A sample book","price":19.99,"status":2,"rank":12,"createdAt":"2026-11-14T08:00:00Z","updatedAt":null,"isDeleted":false}]` |
 | `POST /api/category` | `{"id":"550e8400-e29b-41d4-a716-446655440000","name":"History","parentId":null,"isActive":true,"isDefault":false,"createdAt":"2026-11-14T08:00:00Z","updatedAt":null}` |
 | `PUT /api/category` | `{"id":"550e8400-e29b-41d4-a716-446655440000","name":"World History","parentId":null,"isActive":true,"isDefault":false,"createdAt":"2026-11-01T08:00:00Z","updatedAt":"2026-11-14T08:00:00Z"}` |
 | `DELETE /api/category/{categoryId}` | `null` |

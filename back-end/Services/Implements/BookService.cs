@@ -304,19 +304,10 @@ namespace back_end.Services.Implements
         public async Task<ApiResponse<List<BookDocument>>> SearchBooksAsync(
             SearchBooksRequest request)
         {
-            if (request.PageNumber < 1 ||
-                request.PageSize < 1 ||
-                request.PageSize > 100 ||
-                (long)(request.PageNumber - 1) * request.PageSize > int.MaxValue)
-            {
-                throw new BusinessException(ErrorRecord.RequestInvalid);
-            }
-
-            request.IsDeleted = false;
-            List<BookDocument> books = await _bookElasticsearchService.SearchBooksAsync(request);
-
+            ValidateSearch(request);
+            var books = await _bookRepository.SearchBooksAsync(request);
             return ApiResponse<List<BookDocument>>.Response(
-                MessageRecord.Success, data: books);
+                MessageRecord.Success, data: _mapper.Map<List<BookDocument>>(books));
         }
 
         public async Task<ApiResponse<CursorPaginationResponse<BookDocument>>> GetBooksAsync(
@@ -383,19 +374,11 @@ namespace back_end.Services.Implements
         public async Task<ApiResponse<PaginationResponse<BookDocument>>> SearchDeletedBooksAsync(
             SearchBooksRequest request)
         {
-            if (request.PageNumber < 1 ||
-                request.PageSize < 1 ||
-                request.PageSize > 100 ||
-                (long)(request.PageNumber - 1) * request.PageSize > int.MaxValue)
-            {
-                throw new BusinessException(ErrorRecord.RequestInvalid);
-            }
-
-            request.IsDeleted = true;
-            var result = await _bookElasticsearchService.SearchDeletedBooksAsync(request);
+            ValidateSearch(request);
+            var result = await _bookRepository.SearchDeletedBooksAsync(request);
             PaginationResponse<BookDocument> response = new()
             {
-                Items = result.Books,
+                Items = _mapper.Map<List<BookDocument>>(result.Books),
                 CurrentPage = request.PageNumber,
                 PageSize = request.PageSize,
                 TotalItems = result.TotalItems,
@@ -405,6 +388,18 @@ namespace back_end.Services.Implements
             return ApiResponse<PaginationResponse<BookDocument>>.Response(
                 MessageRecord.Success,
                 data: response);
+        }
+
+        private static void ValidateSearch(SearchBooksRequest request)
+        {
+            if (request.PageNumber < 1 || request.PageSize is < 1 or > 100 ||
+                (long)(request.PageNumber - 1) * request.PageSize > int.MaxValue ||
+                request.CategoryId == Guid.Empty || request.MinPrice < 0 || request.MaxPrice < 0 ||
+                request.MinPrice > request.MaxPrice || request.MinRating is < 0 or > 5 ||
+                request.MaxRating is < 0 or > 5 || request.MinRating > request.MaxRating ||
+                (request.SortBy.HasValue && !Enum.IsDefined(request.SortBy.Value)) ||
+                (request.Book.HasValue && !Enum.IsDefined(request.Book.Value)))
+                throw new BusinessException(ErrorRecord.RequestInvalid);
         }
 
         private static string EncodeBookCursor(BookDocument book)

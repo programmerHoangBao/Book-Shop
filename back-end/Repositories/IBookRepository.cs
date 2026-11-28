@@ -5,6 +5,9 @@ namespace back_end.Repositories
 {
     public interface IBookRepository
     {
+        Task<List<BookEntity>> SearchBooksAsync(SearchBooksRequest request);
+        Task<(List<BookEntity> Books, int TotalItems)> SearchDeletedBooksAsync(SearchBooksRequest request);
+
         Task<BookEntity?> FindActiveBookAsync(string name, string? author, string? publisher);
 
         Task<(BookEntity Book, InventoryEntity Inventory)> CreateBookAndAddToInventoryAsync(

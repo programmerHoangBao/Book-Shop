@@ -20,6 +20,7 @@ namespace back_end.Migrations
                 .HasAnnotation("ProductVersion", "9.0.19")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
+            NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "pg_trgm");
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
             modelBuilder.Entity("back_end.Entities.AddressEntity", b =>
@@ -140,6 +141,11 @@ namespace back_end.Migrations
                     b.Property<long>("Rank")
                         .HasColumnType("bigint");
 
+                    b.Property<string>("SearchText")
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("text")
+                        .HasComputedColumnSql("\"Name\" || ' ' || coalesce(\"Author\", '') || ' ' || coalesce(\"Publisher\", '') || ' ' || coalesce(\"Description\", '')", true);
+
                     b.Property<int>("Status")
                         .HasColumnType("integer");
 
@@ -147,6 +153,11 @@ namespace back_end.Migrations
                         .HasColumnType("timestamp with time zone");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("SearchText");
+
+                    NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex("SearchText"), "gin");
+                    NpgsqlIndexBuilderExtensions.HasOperators(b.HasIndex("SearchText"), new[] { "gin_trgm_ops" });
 
                     b.ToTable("Books");
                 });
@@ -260,6 +271,11 @@ namespace back_end.Migrations
                         .HasColumnType("timestamp with time zone");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("Name");
+
+                    NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex("Name"), "gin");
+                    NpgsqlIndexBuilderExtensions.HasOperators(b.HasIndex("Name"), new[] { "gin_trgm_ops" });
 
                     b.HasIndex("ParentId");
 

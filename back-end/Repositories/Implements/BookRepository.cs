@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace back_end.Repositories.Implements
 {
-    public class BookRepository : IBookRepository
+    public partial class BookRepository : IBookRepository
     {
         private readonly DatabaseContext _context;
 

@@ -38,6 +38,13 @@ namespace back_end.Data
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder);
+            modelBuilder.HasPostgresExtension("pg_trgm");
+            modelBuilder.Entity<BookEntity>().Property<string>("SearchText")
+                .HasComputedColumnSql("""
+                    "Name" || ' ' || coalesce("Author", '') || ' ' || coalesce("Publisher", '') || ' ' || coalesce("Description", '')
+                    """, stored: true);
+            modelBuilder.Entity<BookEntity>().HasIndex("SearchText").HasMethod("gin").HasOperators("gin_trgm_ops");
+            modelBuilder.Entity<CategoryEntity>().HasIndex(c => c.Name).HasMethod("gin").HasOperators("gin_trgm_ops");
             // Add your entity configurations here
 
             // User
