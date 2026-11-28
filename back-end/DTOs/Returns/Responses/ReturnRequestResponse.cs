@@ -15,6 +15,10 @@ namespace back_end.DTOs.Returns.Responses
         public DateTime RequestedAt { get; set; }
         public DateTime? ApprovedAt { get; set; }
         public DateTime? RejectedAt { get; set; }
+        public string? RejectionReason { get; set; }
+        public DateTime? VerifiedAt { get; set; }
+        public Guid? ReceivingStoreId { get; set; }
+        public RefundResponse? Refund { get; set; }
         public DateTime? CompletedAt { get; set; }
         public List<ReturnRequestListItemResponse> Items { get; set; } = new();
         public List<string> EvidenceImageUrls { get; set; } = new();

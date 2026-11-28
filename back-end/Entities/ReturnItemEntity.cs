@@ -11,6 +11,7 @@ namespace back_end.Entities
         [Required]
         public Guid OrderItemId { get; set; }
         public int Quantity { get; set; }
+        public int? DamagedQuantity { get; set; }
 
         public ReturnRequestEntity? ReturnRequest { get; set; }
         public OrderItemEntity? OrderItem { get; set; }

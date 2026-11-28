@@ -68,13 +68,18 @@ namespace back_end.Services.Implements
                     RequestedAt = returnRequest.RequestedAt,
                     ApprovedAt = returnRequest.ApprovedAt,
                     RejectedAt = returnRequest.RejectedAt,
+                    RejectionReason = returnRequest.RejectionReason,
+                    VerifiedAt = returnRequest.VerifiedAt,
+                    ReceivingStoreId = returnRequest.ReceivingStoreId,
+                    Refund = RefundResponse.From(returnRequest.RefundEntity),
                     CompletedAt = returnRequest.CompletedAt,
                     Items = returnRequest.Items.Select(item => new ReturnRequestListItemResponse
                     {
                         OrderItemId = item.OrderItemId,
                         BookId = item.OrderItem?.BookId ?? Guid.Empty,
                         BookName = item.OrderItem?.Book?.Name ?? string.Empty,
-                        Quantity = item.Quantity
+                        Quantity = item.Quantity,
+                        DamagedQuantity = item.DamagedQuantity
                     }).ToList(),
                     EvidenceImageUrls = returnRequest.Evidences
                         .Select(evidence => evidence.ImageUrl)
@@ -170,7 +175,7 @@ namespace back_end.Services.Implements
             return ApiResponse<object?>.Response(MessageRecord.CreatedSuccessfully, data: response);
         }
 
-        public async Task<ApiResponse<object?>> ConfirmAsync(Guid returnRequestId)
+        private async Task<(Guid Actor, Guid? StoreId)> GetStaffScopeAsync(Guid returnRequestId)
         {
             if (returnRequestId == Guid.Empty)
             {
@@ -184,22 +189,26 @@ namespace back_end.Services.Implements
                 throw new BusinessException(ErrorRecord.Forbidden);
             }
 
-            Guid? storeId = null;
             if (role is RoleUser.Manager or RoleUser.Employee)
             {
-                StoreEntity? store = await _storeStaffRepository.GetStoreByUserIdAsync(userId.Value);
-                if (store == null || store.IsDeleted)
+                var stores = await _storeStaffRepository.GetStoreIdsByUserIdAsync(userId.Value);
+                if (stores.Count != 1)
                 {
                     throw new BusinessException(ErrorRecord.Forbidden);
                 }
 
-                storeId = store.Id;
+                return (userId.Value, stores[0]);
             }
             else if (role != RoleUser.Admin)
             {
                 throw new BusinessException(ErrorRecord.Forbidden);
             }
+            return (userId.Value, null);
+        }
 
+        public async Task<ApiResponse<object?>> ConfirmAsync(Guid returnRequestId)
+        {
+            var (_, storeId) = await GetStaffScopeAsync(returnRequestId);
             DateTime approvedAt = DateTime.UtcNow;
             var (result, returnRequest) = await _returnRequestRepository.ConfirmAsync(
                 returnRequestId,
@@ -231,6 +240,62 @@ namespace back_end.Services.Implements
             };
 
             return ApiResponse<object?>.Response(MessageRecord.Success, data: response);
+        }
+
+        public Task<ApiResponse<ReturnWorkflowResponse>> RejectAsync(Guid id, RejectReturnRequest request)
+        {
+            if (string.IsNullOrWhiteSpace(request.Reason) || request.Reason.Length > 1000)
+                throw new BusinessException(ErrorRecord.RequestInvalid);
+            return UpdateAsync(id, (r, actor, _) => r.Reject(request.Reason.Trim(), actor, DateTime.UtcNow));
+        }
+
+        public async Task<ApiResponse<ReturnWorkflowResponse>> VerifyAsync(Guid id, VerifyReturnRequest request)
+        {
+            var (actor, staffStoreId) = await GetStaffScopeAsync(id);
+            if (request.ReceivingStoreId == Guid.Empty || request.Items == null || request.Items.Count == 0)
+                throw new BusinessException(ErrorRecord.RequestInvalid);
+            if (staffStoreId.HasValue && request.ReceivingStoreId != staffStoreId)
+                throw new BusinessException(ErrorRecord.Forbidden);
+            var inspection = new Dictionary<Guid, (int Received, int Damaged)>();
+            foreach (var item in request.Items)
+            {
+                if (item == null || item.OrderItemId == Guid.Empty || !inspection.TryAdd(item.OrderItemId,
+                    (item.ReceivedQuantity, item.DamagedQuantity)))
+                    throw new BusinessException(ErrorRecord.ReturnItemsInvalid);
+            }
+            var result = await _returnRequestRepository.VerifyAsync(id, staffStoreId, request.ReceivingStoreId, inspection, actor);
+            return ApiResponse<ReturnWorkflowResponse>.Response(MessageRecord.Success, data: ReturnWorkflowResponse.From(result));
+        }
+
+        public Task<ApiResponse<ReturnWorkflowResponse>> StartRefundAsync(Guid id) =>
+            UpdateAsync(id, (r, actor, _) => r.StartRefund(actor, DateTime.UtcNow), showDestination: true);
+
+        public Task<ApiResponse<ReturnWorkflowResponse>> RecordRefundAsync(Guid id, RecordRefundRequest request)
+        {
+            if (request.AttemptId == Guid.Empty || request.Amount <= 0 ||
+                string.IsNullOrWhiteSpace(request.PaymentReference) || request.PaymentReference.Length > 128)
+                throw new BusinessException(ErrorRecord.RequestInvalid);
+            return UpdateAsync(id, (r, actor, admin) =>
+                r.RecordRefund(request.AttemptId, request.Amount, request.PaymentReference.Trim(), actor, admin, DateTime.UtcNow));
+        }
+
+        public Task<ApiResponse<ReturnWorkflowResponse>> FailRefundAsync(Guid id, FailRefundRequest request)
+        {
+            if (request.AttemptId == Guid.Empty || string.IsNullOrWhiteSpace(request.Reason) || request.Reason.Length > 1000)
+                throw new BusinessException(ErrorRecord.RequestInvalid);
+            return UpdateAsync(id, (r, actor, admin) => r.FailRefund(request.AttemptId, request.Reason.Trim(), actor, admin));
+        }
+
+        public Task<ApiResponse<ReturnWorkflowResponse>> CompleteAsync(Guid id) =>
+            UpdateAsync(id, (r, actor, _) => r.Complete(actor, DateTime.UtcNow));
+
+        private async Task<ApiResponse<ReturnWorkflowResponse>> UpdateAsync(Guid id,
+            Action<ReturnRequestEntity, Guid, bool> update, bool showDestination = false)
+        {
+            var (actor, storeId) = await GetStaffScopeAsync(id);
+            var result = await _returnRequestRepository.UpdateWorkflowAsync(id, storeId, r => update(r, actor, storeId == null));
+            return ApiResponse<ReturnWorkflowResponse>.Response(MessageRecord.Success,
+                data: ReturnWorkflowResponse.From(result, showDestination));
         }
     }
 }

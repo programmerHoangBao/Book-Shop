@@ -42,12 +42,19 @@ namespace back_end.Entities
                 throw new BusinessException(ErrorRecord.RequestInvalid);
 
             long onHand = Quantity;
+            int reserved = ReservedQuantity;
             long available = AvailableQuantity;
             long damaged = DamagedQuantity;
             long incoming = IncomingQuantity;
             int unitsMoved = quantity;
             switch (type)
             {
+                case TransactionType.FulfillReservation:
+                    if (quantity > reserved)
+                        throw new BusinessException(ErrorRecord.InventoryConflict);
+                    reserved -= quantity;
+                    onHand -= quantity;
+                    break;
                 case TransactionType.Export:
                 case TransactionType.TransferOut:
                     onHand -= quantity;
@@ -78,7 +85,7 @@ namespace back_end.Entities
                     throw new BusinessException(ErrorRecord.RequestInvalid);
             }
 
-            if (available < 0 || onHand < (long)ReservedQuantity + damaged)
+            if (available < 0 || onHand < (long)reserved + damaged)
                 throw new BusinessException(ErrorRecord.InsufficientStock);
             if (incoming < 0 || onHand > int.MaxValue || available > int.MaxValue ||
                 damaged > int.MaxValue || incoming > int.MaxValue)
@@ -96,6 +103,7 @@ namespace back_end.Entities
                 Reason = reason
             };
             Quantity = (int)onHand;
+            ReservedQuantity = reserved;
             AvailableQuantity = (int)available;
             DamagedQuantity = (int)damaged;
             IncomingQuantity = (int)incoming;

@@ -4,7 +4,7 @@ using System.ComponentModel.DataAnnotations.Schema;
 
 namespace back_end.Entities
 {
-    public class ReturnRequestEntity
+    public partial class ReturnRequestEntity
     {
         [Key]
         public Guid Id { get; set; } = Guid.CreateVersion7();
@@ -35,6 +35,13 @@ namespace back_end.Entities
         public DateTime RequestedAt { get; set; }
         public DateTime? ApprovedAt { get; set; }
         public DateTime? RejectedAt { get; set; }
+        [MaxLength(1000)]
+        public string? RejectionReason { get; set; }
+        public Guid? RejectedBy { get; set; }
+        public DateTime? VerifiedAt { get; set; }
+        public Guid? VerifiedBy { get; set; }
+        public Guid? ReceivingStoreId { get; set; }
+        public Guid? CompletedBy { get; set; }
         public DateTime? CompletedAt { get; set; }
 
         public UserEntity? User { get; set; }

@@ -6,5 +6,6 @@
         Approved = 2,
         Rejected = 3,
         Completed = 4,
+        Verified = 5,
     }
 }

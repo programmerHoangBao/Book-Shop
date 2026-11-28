@@ -128,4 +128,13 @@ public sealed record ErrorRecord(
 
     public static readonly ErrorRecord ReturnRequestNotPending =
         new("E037", "Only pending return requests can be confirmed.", StatusCodes.Status409Conflict);
+
+    public static readonly ErrorRecord ReturnStateConflict =
+        new("E041", "The return cannot take this step in its current state.", StatusCodes.Status409Conflict);
+
+    public static readonly ErrorRecord RefundConflict =
+        new("E042", "The refund conflicts with the payment or existing refund record.", StatusCodes.Status409Conflict);
+
+    public static readonly ErrorRecord ReturnWriteConflict =
+        new("E043", "The return or its inventory changed concurrently. Retry the request.", StatusCodes.Status409Conflict);
 }

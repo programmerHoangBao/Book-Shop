@@ -360,6 +360,9 @@ namespace back_end.Data
 
             // Refund
             modelBuilder.Entity<RefundEntity>()
+                .HasIndex(r => r.PaymentReference)
+                .IsUnique();
+            modelBuilder.Entity<RefundEntity>()
                 .HasIndex(r => r.ReturnRequestId)
                 .IsUnique();
             modelBuilder.Entity<RefundEntity>()

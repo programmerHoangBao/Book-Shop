@@ -23,6 +23,9 @@ namespace back_end.Repositories
 
     public interface IReturnRequestRepository
     {
+        Task<ReturnRequestEntity> UpdateWorkflowAsync(Guid id, Guid? staffStoreId, Action<ReturnRequestEntity> update);
+        Task<ReturnRequestEntity> VerifyAsync(Guid id, Guid? staffStoreId, Guid receivingStoreId,
+            IReadOnlyDictionary<Guid, (int Received, int Damaged)> inspection, Guid actor);
         Task<(List<ReturnRequestEntity> ReturnRequests, int TotalItems)> GetForCustomerAsync(
             Guid userId,
             int pageNumber,

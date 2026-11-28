@@ -156,13 +156,29 @@ Order summary requires `Admin` or `Manager`. Placing/cancelling orders and viewi
 | `GET /api/invoices` | List current customer's invoices filtered by order status. Query: `status` (`OrderStatus`, required); `pageNumber` (default 1), `pageSize` (default 10). | `200 S002`; paged invoices including totals, payment/order status and line items. | `400 E001`; `404 E005`; `500 E002`; `401`/`403`; `429`. |
 
 ### Returns
-Customers create and list their own returns; staff roles confirm returns. The service checks ownership, order state and return-window rules.
+Customers create and list their own returns. Admins can process any return. Managers and employees can act on returns allocated to their active assigned store. After verification, the receiving store handles the remaining steps.
 
 | Method and route | Function and input | Success output | Other possible responses |
 |---|---|---|---|
 | `POST /api/orders/{orderId}/returns` | Request return for a completed order. Path: `orderId` GUID. JSON: `bankAccountName` (required, max 255), `bankAccountNumber` (required, max 30), `bankName` (required, max 255), `reason` (required, max 1000), `items` (at least one `{ orderItemId: GUID, quantity: int }`), `evidenceImageUrls` (at least one string). | `201 S003`; return request data. | `400 E001`/`E036`; `403 E017`; `404 E005`; `409 E033` incomplete order, `E034` window expired, `E035` duplicate; `500 E002`; `401`/`403`; `429`. |
 | `GET /api/returns` | List current customer's return requests. Query: `pageNumber` (default 1), `pageSize` (default 10). | `200 S002`; paginated return request records. | `400 E001`; `404 E005`; `500 E002`; `401`/`403`; `429`. |
-| `POST /api/returns/{returnRequestId}/confirm` | Confirm/process a pending return request. Path: `returnRequestId` GUID. | `200 S002`; confirmation result. | `400 E001`; `404 E005`; `403 E017`; `409 E037` request not pending; `500 E002`; `401`/`403`; `429`. |
+| `POST /api/returns/{returnRequestId}/confirm` | Approve a pending return. No body. | `200 S002` with approval details. | `400 E001`, `403 E017`, `404 E005`, `409 E037`. |
+| `POST /api/returns/{returnRequestId}/reject` | Reject a pending or approved return. Send `reason` (nonblank, up to 1,000 characters). | `200 S002` with `Rejected` status and the reason. | `409 E041` when the request has advanced past approval or a different rejection was already recorded. |
+| `POST /api/returns/{returnRequestId}/verify` | Record inspection of an approved return. Send `receivingStoreId` and each requested `orderItemId` with `receivedQuantity` and `damagedQuantity`. | `200 S002` with `Verified` status and the calculated refund when due. | `400 E036` for invalid items, `404 E018` for a missing or deleted store, `409 E039`/`E041`/`E042`. |
+| `POST /api/returns/{returnRequestId}/refund/start` | Claim a pending or failed refund before arranging the bank transfer. No body. | `200 S002` with `Processing` status, `refund.attemptId`, and `payoutDestination`. | `409 E041`/`E042`. |
+| `POST /api/returns/{returnRequestId}/refund` | Record a successful bank transfer. Send `attemptId`, `amount` equal to the approved refund, and `paymentReference` (nonblank, up to 128 characters). | `200 S002` with `Refunded` refund status and the updated order payment status. | `409 E042` for a stale attempt, wrong amount, reused reference, or invalid payment state. |
+| `POST /api/returns/{returnRequestId}/refund/fail` | Record a confirmed unsuccessful bank transfer. Send `attemptId` and `reason` (nonblank, up to 1,000 characters). | `200 S002` with `Failed` refund status. The next claim opens a new attempt. | `409 E042`. |
+| `POST /api/returns/{returnRequestId}/complete` | Close a verified return once its refund is recorded or its eligible amount is zero. No body. | `200 S002` with `Completed` status and timestamp. | `409 E041`. |
+
+Verification requires exactly one entry per requested order item. Each `receivedQuantity` must match the requested quantity and `damagedQuantity` must be between zero and the received quantity. Staff use their assigned store as the receiving store. Admins can select any active receiving store. Verification settles the corresponding units in the original order's stock reservations and posts the receipt to the receiving store in one transaction. Damaged copies remain in physical stock and are excluded from available stock.
+
+The API bases the refund on the historical order line totals and quantities. It prorates the net merchandise payment by the returned share of the original merchandise total and rounds partial amounts to two decimal places. The net merchandise payment includes the order discount and excludes shipping. Refund recording updates the order payment status to `Refunded` if the entire payment was returned, or `PartiallyRefunded` otherwise. An eligible amount of zero allows completion immediately after verification.
+
+Staff arrange the transfer externally. Only the staff member who claimed an attempt or an admin can record its outcome. A retry by the claimant during `Processing` returns the same attempt ID. Reconcile that attempt with the bank before arranging another transfer. A repeat of a successful record call with the original attempt, amount, and reference returns the existing record. Verification, rejection, and completion also accept equivalent retries. Concurrent changes can return `409 E043`. Retry using the same details.
+
+Workflow responses include `returnRequestId`, `orderId`, `status`, `paymentStatus`, `rejectionReason`, `rejectedAt`, `verifiedAt`, `receivingStoreId`, `completedAt`, and nullable `refund` and `payoutDestination`. The refund includes `id`, `status`, `amount`, `paymentReference`, `startedAt`, `refundedAt`, `attemptId`, and `failureReason`. The payout destination is supplied by the start endpoint and includes `bankName`, `bankAccountName`, and `bankAccountNumber`. `GET /api/returns` exposes the customer's own rejection, inspection, refunded amount, payment reference, and refund status. The customer response leaves the attempt ID and internal failure reason null.
+
+The new workflow returns the project's numeric enums. Return status values are `Pending=1`, `Approved=2`, `Rejected=3`, `Completed=4`, and `Verified=5`. Refund status values used here are `Pending=1`, `Processing=2`, `Refunded=3`, and `Failed=4`. Order payment statuses used here are `Paid=2`, `Refunded=4`, and `PartiallyRefunded=5`. The staff routes also return `400 E001` for invalid input, `403 E017` for access outside the allowed scope, and `404 E005` for a missing request. Authentication and rate limits apply.
 
 ### Reviews — `/api/reviews`
 Creating a review requires a valid bearer token. Public review listing is explicitly anonymous. Delete/restore/deleted listing requires `Admin` or `Manager`.
@@ -199,7 +215,7 @@ Both endpoints require any authenticated bearer token. Actual files are stored u
 | `DELETE /api/image?objectKey={key}` | Delete the stored image. Query: `objectKey` (required). | `204 No Content`, no body. | `400 E001`; storage/service errors (`503 E015` or `500 E002`); `401`/`403`; `429`. |
 
 ### Revenue reports — `/api/revenue`
-Requires `Admin` or `Manager`. Managers are scoped to their assigned stores; requesting an unassigned `storeId` returns `403 E038`. Revenue uses completed, paid order line totals and store allocation from order inventory reservations. Date range uses inclusive `startDate` and exclusive `endDate`; the filters are optional.
+Requires `Admin` or `Manager`. Managers are scoped to their assigned stores. Requesting an unassigned `storeId` returns `403 E038`. The report uses original line totals from completed orders with `Paid` or `PartiallyRefunded` payment status and allocates them to stores using inventory reservations. Date filters are optional. `startDate` is inclusive and `endDate` is exclusive.
 
 | Method and route | Function and input | Success output | Other possible responses |
 |---|---|---|---|
@@ -277,6 +293,9 @@ Requires `Admin`. Dates are UTC timestamps; `startDate` is inclusive and `endDat
 | `E038` | 403 | You are not assigned to the requested store. | Manager lacks store assignment. |
 | `E039` | 409 | The inventory movement conflicts with the current stock state. | Concurrent inventory change or unsupported balance. |
 | `E040` | 409 | The inventory request ID has already been used. | The transaction ID is already recorded. |
+| `E041` | 409 | The return cannot take this step in its current state. | Workflow step is out of sequence. |
+| `E042` | 409 | The refund conflicts with the payment or existing refund record. | Invalid refund state, amount, attempt, or payment reference. |
+| `E043` | 409 | The return or its inventory changed concurrently. Retry the request. | Concurrent database update. |
 
 > Error lists above summarize known service and middleware branches. Some infrastructure failures can surface as `E002`; authorization challenges and rate-limit rejections use framework response formats. Response bodies and status codes should be treated as implementation behavior and may change with configuration.
 
@@ -368,6 +387,12 @@ Examples use illustrative IDs and data. Query examples can be appended to the ro
 | `POST /api/orders/{orderId}/returns` | `{"bankAccountName":"Ari Reader","bankAccountNumber":"1234567890","bankName":"Example Bank","reason":"Damaged cover","items":[{"orderItemId":"550e8400-e29b-41d4-a716-446655440002","quantity":1}],"evidenceImageUrls":["https://cdn.example.com/evidence.jpg"]}` |
 | `GET /api/returns` | `GET /api/returns?pageNumber=1&pageSize=10` |
 | `POST /api/returns/{returnRequestId}/confirm` | `POST /api/returns/550e8400-e29b-41d4-a716-446655440000/confirm` (no body) |
+| `POST /api/returns/{returnRequestId}/reject` | `{"reason":"The returned edition differs from the order"}` |
+| `POST /api/returns/{returnRequestId}/verify` | `{"receivingStoreId":"550e8400-e29b-41d4-a716-446655440001","items":[{"orderItemId":"550e8400-e29b-41d4-a716-446655440002","receivedQuantity":2,"damagedQuantity":1}]}` |
+| `POST /api/returns/{returnRequestId}/refund/start` | Empty body. |
+| `POST /api/returns/{returnRequestId}/refund` | `{"attemptId":"550e8400-e29b-41d4-a716-446655440005","amount":24.50,"paymentReference":"BANK-TRF-81023"}` |
+| `POST /api/returns/{returnRequestId}/refund/fail` | `{"attemptId":"550e8400-e29b-41d4-a716-446655440005","reason":"Bank confirmed the transfer was rejected"}` |
+| `POST /api/returns/{returnRequestId}/complete` | Empty body. |
 
 ### Reviews, promotions, notifications, images and reports
 
@@ -594,6 +619,7 @@ The following are illustrative `data` values for the corresponding successful re
 | `POST /api/orders/{orderId}/returns` | `{"returnRequestId":"550e8400-e29b-41d4-a716-446655440020","orderId":"550e8400-e29b-41d4-a716-446655440010","status":"Pending","requestedAt":"2026-11-14T08:00:00Z"}` |
 | `GET /api/returns` | `{"items":[{"id":"550e8400-e29b-41d4-a716-446655440020","orderId":"550e8400-e29b-41d4-a716-446655440010","status":"Pending"}],"currentPage":1,"pageSize":10,"totalItems":1,"totalPages":1}` |
 | `POST /api/returns/{returnRequestId}/confirm` | `{"returnRequestId":"550e8400-e29b-41d4-a716-446655440020","orderId":"550e8400-e29b-41d4-a716-446655440010","status":"Approved","approvedAt":"2026-11-14T08:00:00Z","wasAlreadyApproved":false}` |
+| `POST /api/returns/{returnRequestId}/refund` | `{"returnRequestId":"550e8400-e29b-41d4-a716-446655440020","orderId":"550e8400-e29b-41d4-a716-446655440010","status":5,"paymentStatus":5,"rejectionReason":null,"rejectedAt":null,"verifiedAt":"2026-11-14T09:00:00Z","receivingStoreId":"550e8400-e29b-41d4-a716-446655440001","completedAt":null,"refund":{"id":"550e8400-e29b-41d4-a716-446655440006","status":3,"amount":24.50,"paymentReference":"BANK-TRF-81023","startedAt":"2026-11-14T09:15:00Z","refundedAt":"2026-11-14T09:20:00Z","attemptId":"550e8400-e29b-41d4-a716-446655440005","failureReason":null},"payoutDestination":null}` |
 | `POST /api/reviews` | `{"id":"550e8400-e29b-41d4-a716-446655440030","bookId":"550e8400-e29b-41d4-a716-446655440000","orderId":"550e8400-e29b-41d4-a716-446655440010","rating":5,"comment":"Excellent read.","imageUrls":[],"createdAt":"2026-11-14T08:00:00Z"}` |
 | `GET /api/reviews` | `{"ratingSummary":{"averageRating":4.8,"reviewCount":12,"ratingDistribution":[{"rating":5,"count":10}]},"reviews":{"items":[{"id":"550e8400-e29b-41d4-a716-446655440030","reviewerName":"Ari Reader","rating":5,"comment":"Excellent read.","imageUrls":[],"createdAt":"2026-11-14T08:00:00Z"}],"currentPage":1,"pageSize":10,"totalItems":1,"totalPages":1}}` |
 | `GET /api/reviews/deleted` | `{"items":[{"id":"550e8400-e29b-41d4-a716-446655440030","rating":4}],"currentPage":1,"pageSize":10,"totalItems":1,"totalPages":1}` |

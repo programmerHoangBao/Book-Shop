@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace back_end.Repositories.Implements
 {
-    public class ReturnRequestRepository : IReturnRequestRepository
+    public partial class ReturnRequestRepository : IReturnRequestRepository
     {
         private readonly DatabaseContext _context;
 
@@ -30,6 +30,7 @@ namespace back_end.Repositories.Implements
                     .ThenInclude(item => item.OrderItem)
                         .ThenInclude(orderItem => orderItem!.Book)
                 .Include(returnRequest => returnRequest.Evidences)
+                .Include(returnRequest => returnRequest.RefundEntity)
                 .OrderByDescending(returnRequest => returnRequest.RequestedAt)
                 .ThenByDescending(returnRequest => returnRequest.Id)
                 .Skip((pageNumber - 1) * pageSize)
@@ -133,13 +134,8 @@ namespace back_end.Repositories.Implements
 
             if (storeId.HasValue)
             {
-                string reservationReason = $"Reserved for order {returnRequest.Order.OrderCode}";
-                bool returnBelongsToStore = await _context.InventoryTransactions.AnyAsync(inventoryTransaction =>
-                    inventoryTransaction.Reason == reservationReason &&
-                    inventoryTransaction.TransactionType == TransactionType.Adjustment &&
-                    !inventoryTransaction.IsDeleted &&
-                    inventoryTransaction.Inventory != null &&
-                    inventoryTransaction.Inventory.StoreId == storeId.Value);
+                bool returnBelongsToStore = await Reservations(returnRequest.Order.OrderCode)
+                    .AnyAsync(entry => entry.Inventory!.StoreId == storeId.Value);
                 if (!returnBelongsToStore)
                 {
                     return (ConfirmReturnRequestResult.StoreNotAssociated, null);

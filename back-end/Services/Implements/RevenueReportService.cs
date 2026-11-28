@@ -118,7 +118,8 @@ namespace back_end.Services.Implements
             var query = _context.OrderItems.AsNoTracking()
                 .Where(item => item.Order != null && !item.Order.IsDeleted &&
                     item.Order.OrderStatus == OrderStatus.Completed &&
-                    item.Order.PaymentStatus == PaymentStatus.Paid &&
+                    (item.Order.PaymentStatus == PaymentStatus.Paid ||
+                     item.Order.PaymentStatus == PaymentStatus.PartiallyRefunded) &&
                     item.Order.CompletedAt.HasValue && item.Book != null && !item.Book.IsDeleted);
             if (startDate.HasValue) query = query.Where(item => item.Order!.CompletedAt >= startDate.Value);
             if (endDate.HasValue) query = query.Where(item => item.Order!.CompletedAt < endDate.Value);
