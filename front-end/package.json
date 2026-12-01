@@ -11,12 +11,14 @@
     "typecheck": "tsc --noEmit",
     "build": "npm run typecheck && vite build",
     "preview": "vite preview",
-    "start": "http-server dist -d false --no-dotfiles -c-1"
+    "start": "node scripts/serve.mjs"
   },
   "dependencies": {
     "http-server": "14.1.1",
+    "portfinder": "1.0.37",
     "react": "19.3.0",
-    "react-dom": "19.3.0"
+    "react-dom": "19.3.0",
+    "react-router": "7.18.0"
   },
   "devDependencies": {
     "@types/react": "19.3.0",

@@ -35,7 +35,20 @@ npm start
 
 The build checks TypeScript and writes the production bundle to `dist/`. The start command serves that directory with `http-server`. Set the `PORT` environment variable to select a port, or open the URL printed at startup.
 
-For a separate runtime environment, copy `dist/`, `package.json`, and `package-lock.json` together, then run `npm ci --omit=dev` and `npm start` there. To inspect a build locally with Vite, use `npm run preview`.
+For a separate runtime environment, copy `dist/`, `scripts/`, `package.json`, and `package-lock.json` together, then run `npm ci --omit=dev` and `npm start` there. To inspect a build locally with Vite, use `npm run preview`.
+
+## Routes
+
+React Router handles browser history and direct links. The production server serves `index.html` for page requests such as `/staff/inventory`. When using a separate static host, configure the same fallback for frontend pages and forward API traffic to the backend.
+
+| Area | Paths |
+| --- | --- |
+| Public | `/`, `/catalog`, `/books/:bookId`, `/login`, `/register` |
+| Customer account | `/account`, with `profile`, `addresses`, `orders`, and `returns` |
+| Staff | `/staff`, with `orders`, `inventory`, `returns`, and `reports` |
+| Admin | `/admin`, with `catalog`, `categories`, `stores`, `users`, and `promotions` |
+
+The catalog and book details use the starter reading shelf. Sign-in, registration, and the account and operations pages are navigable placeholders. Authentication, role checks, and live data belong to the upcoming session and API integration.
 
 ## Source layout
 
