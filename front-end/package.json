@@ -10,9 +10,11 @@
     "dev": "vite",
     "typecheck": "tsc --noEmit",
     "build": "npm run typecheck && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "start": "http-server dist -d false --no-dotfiles -c-1"
   },
   "dependencies": {
+    "http-server": "14.1.1",
     "react": "19.3.0",
     "react-dom": "19.3.0"
   },

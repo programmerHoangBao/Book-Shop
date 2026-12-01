@@ -2,7 +2,7 @@
 
 A React and TypeScript application built with Vite. The starter page displays three locally defined books with expandable opening passages and runs independently of the backend.
 
-## Run locally
+## Development
 
 Use Node.js 22.12 or later in the 22.x series, or a newer supported LTS release. From `front-end/`, run:
 
@@ -11,7 +11,20 @@ npm ci
 npm run dev
 ```
 
-Open the local URL printed by Vite. Run `npm run typecheck` to check TypeScript, `npm run build` to type-check and create the production bundle in `dist/`, and `npm run preview` to serve the built bundle locally.
+Open the local URL printed by Vite. Edits appear automatically during development. Use `npm run typecheck` to check TypeScript on its own.
+
+## Build and run in production
+
+From `front-end/` with dependencies installed, run:
+
+```sh
+npm run build
+npm start
+```
+
+The build checks TypeScript and writes the production bundle to `dist/`. The start command serves that directory with `http-server`. Set the `PORT` environment variable to select a port, or open the URL printed at startup.
+
+For a separate runtime environment, copy `dist/`, `package.json`, and `package-lock.json` together, then run `npm ci --omit=dev` and `npm start` there. To inspect a build locally with Vite, use `npm run preview`.
 
 ## Source layout
 
