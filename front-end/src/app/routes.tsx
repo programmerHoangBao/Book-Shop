@@ -1,0 +1,60 @@
+import { Route, Routes } from 'react-router'
+import { DirectoryPage, NotFoundPage, PendingPage } from '../pages/RoutePages'
+import { BookPage, CatalogPage } from '../pages/storefront/CatalogPages'
+import { HomePage } from '../pages/storefront/HomePage'
+
+const sections = [
+  {
+    path: 'account', label: 'My account',
+    pages: [
+      { path: 'profile', label: 'Profile' },
+      { path: 'addresses', label: 'Delivery addresses' },
+      { path: 'orders', label: 'Order history' },
+      { path: 'returns', label: 'My returns' },
+    ],
+  },
+  {
+    path: 'staff', label: 'Staff workspace',
+    pages: [
+      { path: 'orders', label: 'Manage orders' },
+      { path: 'inventory', label: 'Store inventory' },
+      { path: 'returns', label: 'Process returns' },
+      { path: 'reports', label: 'Reports' },
+    ],
+  },
+  {
+    path: 'admin', label: 'Administration',
+    pages: [
+      { path: 'catalog', label: 'Manage books' },
+      { path: 'categories', label: 'Categories' },
+      { path: 'stores', label: 'Stores' },
+      { path: 'users', label: 'User management' },
+      { path: 'promotions', label: 'Promotions' },
+    ],
+  },
+]
+
+export function AppRoutes() {
+  return (
+    <Routes>
+      <Route path="/" element={<HomePage />} />
+      <Route path="catalog" element={<CatalogPage />} />
+      <Route path="books/:bookId" element={<BookPage />} />
+      <Route path="login" element={<PendingPage title="Sign in" back={{ path: '/register', label: 'Create an account' }} />} />
+      <Route path="register" element={<PendingPage title="Create an account" back={{ path: '/login', label: 'Sign in' }} />} />
+      {sections.map(({ path, label, pages }) => (
+        <Route path={path} key={path}>
+          <Route index element={<DirectoryPage title={label} links={pages} />} />
+          {pages.map((page) => (
+            <Route
+              key={page.path}
+              path={page.path}
+              element={<PendingPage title={page.label} back={{ path: `/${path}`, label }} />}
+            />
+          ))}
+        </Route>
+      ))}
+      <Route path="*" element={<NotFoundPage />} />
+    </Routes>
+  )
+}
