@@ -1,0 +1,74 @@
+.cover-stage {
+  display: grid;
+  place-items: center;
+  padding: 2rem 1rem;
+  background: var(--stage);
+}
+
+.cover-stage--garden {
+  --stage: #e6e9dc;
+  --cloth: #27483b;
+  --ink: #fff2c8;
+  --pattern: repeating-radial-gradient(ellipse at 50% 100%, transparent 0 9px, #91a675 10px 11px, transparent 12px 17px);
+}
+
+.cover-stage--sea {
+  --stage: #e1e7e8;
+  --cloth: #233f54;
+  --ink: #fff6e7;
+  --pattern: repeating-radial-gradient(ellipse at 0 100%, transparent 0 7px, #90b2ba 8px 10px, transparent 11px 17px);
+}
+
+.cover-stage--clock {
+  --stage: #eee0d4;
+  --cloth: #883d2b;
+  --ink: #fff0d3;
+  --pattern: repeating-radial-gradient(circle at 72% 80%, transparent 0 12px, #e6b178 13px 14px, transparent 15px 19px);
+}
+
+.book-cover {
+  display: flex;
+  flex-direction: column;
+  width: min(80%, 12.75rem);
+  aspect-ratio: 2 / 3;
+  padding: 1.45rem 1.1rem 1.1rem 1.45rem;
+  color: var(--ink);
+  background: var(--pattern) center bottom / 100% 47% no-repeat, var(--cloth);
+  border-radius: 1px 3px 3px 1px;
+  box-shadow: inset 5px 0 3px -2px #0006, inset 8px 0 1px -1px #ffffff26,
+    2px 2px #dad4c3, 4px 3px var(--cloth), 6px 9px 12px #25291e28;
+}
+
+.book-cover h2 {
+  margin: 0;
+  font: normal clamp(1.65rem, 3vw, 2.2rem)/1.05 var(--serif);
+  letter-spacing: -.04em;
+  text-wrap: balance;
+}
+
+.book-cover p { margin: .7rem 0 0; font: italic 1rem var(--serif); }
+
+.book-opening { border-bottom: 1px solid var(--rule); }
+
+.book-opening summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 1rem .125rem;
+  font-weight: 600;
+  cursor: pointer;
+  list-style: none;
+}
+
+.book-opening summary::-webkit-details-marker { display: none; }
+.book-opening summary::after { content: "+"; font-size: 1.2rem; }
+.book-opening[open] summary::after { content: "−"; }
+.book-opening summary:hover { color: #436a50; }
+.book-opening summary:focus-visible { outline: 2px solid #436a50; outline-offset: 2px; }
+
+.book-opening blockquote {
+  margin: 0 0 1.25rem;
+  padding-inline-start: 1rem;
+  border-inline-start: 2px solid var(--rule);
+  font: 1.08rem/1.6 var(--serif);
+}
