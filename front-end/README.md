@@ -13,6 +13,17 @@ npm run dev
 
 Open the local URL printed by Vite. Edits appear automatically during development. Use `npm run typecheck` to check TypeScript on its own.
 
+## API and Google configuration
+
+Copy `.env.example` to `.env.local` inside `front-end/` for local settings. For production, set the variables in the build environment or in `front-end/.env.production.local` before running `npm run build`. Restart the development server or rebuild the production bundle after a change. `npm start` serves the values already built into the bundle.
+
+| Variable | Meaning |
+| --- | --- |
+| `VITE_API_BASE_URL` | API base including its path. Defaults to `/api` on the storefront origin. If the backend runs on another origin, supply its full URL including `/api`. |
+| `VITE_GOOGLE_CLIENT_ID` | Optional public Google web client ID. Use the same ID as the backend's `Authentication:Google:ClientId`. The frontend also accepts `Google_Client_Id` when the Vite-prefixed value is blank or unset. |
+
+Use `apiUrl('books')` from `src/config/env.ts` to build the catalog URL. The module also exports `googleClientId`, which is `undefined` when omitted. The browser can read both settings. Keep OAuth client secrets and backend credentials on the server.
+
 ## Build and run in production
 
 From `front-end/` with dependencies installed, run:
