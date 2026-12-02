@@ -1,6 +1,7 @@
-import { useId, useState } from 'react'
+import { useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { ValidatedForm } from '../components/forms/ValidatedForm'
-import { Alert, Badge, Button, Card, Dialog, Input, LoadingIndicator, Table } from '../components/ui'
+import { Alert, Badge, Button, Card, ConfirmationDialog, Dialog, Input, LoadingIndicator, Table } from '../components/ui'
 import './DesignSystemPage.css'
 
 function validateTitle(values: FormData) {
@@ -9,13 +10,27 @@ function validateTitle(values: FormData) {
 }
 
 export default function DesignSystemPage() {
-  const formId = useId()
+  const form = useRef<HTMLFormElement>(null)
+  const titleInput = useRef<HTMLInputElement>(null)
   const [title, setTitle] = useState('')
   const [open, setOpen] = useState(false)
+  const [confirmDiscard, setConfirmDiscard] = useState(false)
+
+  function requestReset() {
+    if (title) setConfirmDiscard(true)
+    else form.current?.reset()
+  }
 
   function reset() {
     setTitle('')
     setOpen(false)
+    setConfirmDiscard(false)
+  }
+
+  function discardDraft() {
+    // Close the modal before moving focus back to the editable field.
+    flushSync(() => form.current?.reset())
+    titleInput.current?.focus()
   }
 
   return (
@@ -24,10 +39,11 @@ export default function DesignSystemPage() {
       <div className="design-samples">
         <Card>
           <h2>Inputs, buttons and dialogs</h2>
-          <ValidatedForm id={formId} validate={validateTitle} onValidSubmit={() => setOpen(true)} onReset={reset}>
+          <ValidatedForm ref={form} validate={validateTitle} onValidSubmit={() => setOpen(true)} onReset={reset}>
             {(errors) => (
               <>
                 <Input
+                  ref={titleInput}
                   name="title"
                   label="Book title"
                   hint="Enter a title to preview the dialog."
@@ -38,15 +54,24 @@ export default function DesignSystemPage() {
                 />
                 <div className="sample-actions">
                   <Button type="submit">Preview title</Button>
-                  <Button type="reset" variant="secondary" disabled={!title && !errors.title}>Reset</Button>
+                  <Button variant="secondary" onClick={requestReset} disabled={!title && !errors.title}>Reset</Button>
                 </div>
               </>
             )}
           </ValidatedForm>
           <Dialog open={open} title="Book preview" onDismiss={() => setOpen(false)}>
             <p className="sample-title">{title}</p>
-            <Button type="reset" form={formId} variant="danger">Discard draft</Button>
+            <Button variant="danger" onClick={requestReset}>Discard draft</Button>
           </Dialog>
+          <ConfirmationDialog
+            open={confirmDiscard}
+            title="Discard this draft?"
+            description={`The title “${title}” will be cleared from the form.`}
+            confirmLabel="Discard draft"
+            cancelLabel="Keep draft"
+            onConfirm={discardDraft}
+            onCancel={() => setConfirmDiscard(false)}
+          />
         </Card>
         <Card>
           <h2>Status and feedback</h2>

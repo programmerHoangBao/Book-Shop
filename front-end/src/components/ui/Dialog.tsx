@@ -5,13 +5,16 @@ import { Button } from './Button'
 type DialogProps = {
   open: boolean
   title: string
+  description?: string
+  role?: 'dialog' | 'alertdialog'
   onDismiss: () => void
   children: ReactNode
 }
 
-export function Dialog({ open, title, onDismiss, children }: DialogProps) {
+export function Dialog({ open, title, description, role = 'dialog', onDismiss, children }: DialogProps) {
   const ref = useRef<HTMLDialogElement>(null)
   const titleId = useId()
+  const descriptionId = useId()
 
   useLayoutEffect(() => {
     const dialog = ref.current
@@ -24,14 +27,17 @@ export function Dialog({ open, title, onDismiss, children }: DialogProps) {
     <dialog
       ref={ref}
       className="ui-dialog"
+      role={role}
       aria-labelledby={titleId}
+      aria-describedby={description ? descriptionId : undefined}
       onCancel={(event) => { event.preventDefault(); onDismiss() }}
       onClose={(event) => { if (open && !event.currentTarget.open) onDismiss() }}
     >
       <header className="ui-dialog-header">
         <h2 id={titleId}>{title}</h2>
-        <Button variant="secondary" onClick={onDismiss}>Close</Button>
+        {role === 'dialog' && <Button variant="secondary" onClick={onDismiss}>Close</Button>}
       </header>
+      {description && <p id={descriptionId} className="ui-dialog-description">{description}</p>}
       {children}
     </dialog>
   )

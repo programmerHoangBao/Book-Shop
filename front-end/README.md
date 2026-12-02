@@ -64,9 +64,14 @@ Import the following components from `src/components/ui`:
 | `Input` | Supply a visible `label`, optional `hint`, and optional `error`. Native input props and refs pass through. |
 | `Badge`, `Alert` | Give status a text label and a `neutral`, `info`, `success`, `warning`, or `danger` tone. Danger alerts use an assertive announcement. |
 | `Dialog` | Control visibility with `open` and `onDismiss`. Supply a `title` for the accessible name. The native modal supports Escape and restores focus. |
+| `ConfirmationDialog` | Supply a `title`, a `description` explaining the consequence, and an explicit `confirmLabel` such as “Delete book” or “Refund payment”. |
 | `Table` | Supply a `caption` and native table sections with scoped headers. Wide tables scroll inside a keyboard-focusable region. |
 | `Card` | Group related content in an article. Set `padded={false}` for edge-to-edge artwork. |
 | `LoadingIndicator` | Supply a visible `label` for the operation. The spinner respects the reduced-motion preference. |
+
+Open a confirmation dialog when the user requests an action. Run the operation in `onConfirm` and close the dialog on success. `onCancel` handles both the secondary button and Escape. Use `cancelLabel="Keep order"` when the confirm button says “Cancel order”. For a restore action, use `confirmVariant="primary"` with a label such as “Restore book”.
+
+For an API call, set `pending` while the request is in flight to show progress and disable both choices. If the request fails, clear `pending` and pass a user-facing `error` message. The draft preview on `/design-system` demonstrates the synchronous flow.
 
 ## Forms
 

@@ -104,6 +104,14 @@
   margin-bottom: var(--space-4);
 }
 .ui-dialog-header h2 { margin: 0; overflow-wrap: anywhere; }
+.ui-dialog-description { margin: 0 0 var(--space-4); overflow-wrap: anywhere; }
+.ui-dialog-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+}
 
 .ui-table-scroll { max-width: 100%; overflow-x: auto; }
 .ui-table { width: 100%; border-collapse: collapse; }
