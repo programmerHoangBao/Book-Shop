@@ -1,0 +1,130 @@
+.ui-button, .ui-input {
+  min-height: var(--control-height);
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid var(--color-control-border);
+  border-radius: var(--radius-control);
+  font: inherit;
+}
+
+.ui-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  border-color: transparent;
+  background: var(--color-brand);
+  color: var(--color-on-brand);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ui-button:hover:enabled { background: var(--color-brand-hover); }
+.ui-button[data-variant="secondary"] {
+  color: var(--color-text);
+  background: var(--color-surface);
+  border-color: var(--color-control-border);
+}
+.ui-button[data-variant="secondary"]:hover:enabled { background: var(--color-selected); }
+.ui-button[data-variant="danger"] { background: var(--color-danger); }
+.ui-button[data-variant="danger"]:hover:enabled { text-decoration: underline; }
+.ui-button:disabled, .ui-input:disabled { opacity: .6; cursor: not-allowed; }
+
+.ui-field { display: grid; gap: var(--space-1); min-width: 0; }
+.ui-field label { font-weight: 600; }
+.ui-input {
+  width: 100%;
+  min-width: 0;
+  color: var(--color-text);
+  background: var(--color-surface);
+}
+.ui-input::placeholder { color: var(--color-muted); }
+.ui-input[aria-invalid="true"] { border-color: var(--color-danger); }
+.ui-hint, .ui-error { font-size: var(--text-small); }
+.ui-hint { color: var(--color-muted); }
+.ui-error { color: var(--color-danger); }
+
+.ui-badge, .ui-alert {
+  --tone-text: var(--color-text);
+  --tone-surface: var(--color-selected);
+  color: var(--tone-text);
+  background: var(--tone-surface);
+  overflow-wrap: anywhere;
+}
+
+:is(.ui-badge, .ui-alert)[data-tone="info"] {
+  --tone-text: var(--color-info);
+  --tone-surface: var(--color-info-surface);
+}
+:is(.ui-badge, .ui-alert)[data-tone="success"] {
+  --tone-text: var(--color-success);
+  --tone-surface: var(--color-success-surface);
+}
+:is(.ui-badge, .ui-alert)[data-tone="warning"] {
+  --tone-text: var(--color-warning);
+  --tone-surface: var(--color-warning-surface);
+}
+:is(.ui-badge, .ui-alert)[data-tone="danger"] {
+  --tone-text: var(--color-danger);
+  --tone-surface: var(--color-danger-surface);
+}
+
+.ui-badge {
+  display: inline-block;
+  padding: var(--space-1) var(--space-3);
+  border-radius: 2rem;
+  font-size: var(--text-small);
+  font-weight: 600;
+}
+.ui-alert {
+  padding: var(--space-3) var(--space-4);
+  border-inline-start: 3px solid var(--tone-text);
+  border-radius: var(--radius-control);
+}
+
+.ui-card, .ui-dialog {
+  background: var(--color-surface);
+  color: var(--color-text);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-panel);
+}
+.ui-card { min-width: 0; }
+.ui-card[data-padded="true"], .ui-dialog { padding: var(--space-5); }
+.ui-dialog {
+  width: min(32rem, 100% - 2 * var(--page-gutter));
+  max-height: calc(100dvh - 2 * var(--space-5));
+  overflow: auto;
+  box-shadow: var(--shadow-raised);
+}
+.ui-dialog::backdrop { background: rgb(23 34 28 / 55%); }
+.ui-dialog-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-4);
+  margin-bottom: var(--space-4);
+}
+.ui-dialog-header h2 { margin: 0; overflow-wrap: anywhere; }
+
+.ui-table-scroll { max-width: 100%; overflow-x: auto; }
+.ui-table { width: 100%; border-collapse: collapse; }
+.ui-table caption { text-align: start; padding-block: var(--space-3); font-weight: 600; }
+.ui-table th, .ui-table td {
+  text-align: start;
+  vertical-align: top;
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--color-border);
+}
+.ui-table thead { background: var(--color-selected); }
+
+.ui-loading { display: inline-flex; align-items: center; gap: var(--space-2); color: var(--color-muted); }
+.ui-spinner {
+  flex: none;
+  width: 1em;
+  height: 1em;
+  border: 2px solid var(--color-border);
+  border-top-color: var(--color-brand);
+  border-radius: 50%;
+  animation: ui-spin .8s linear infinite;
+}
+@keyframes ui-spin { to { transform: rotate(1turn); } }
+@media (prefers-reduced-motion: reduce) { .ui-spinner { animation: none; } }

@@ -1,9 +1,10 @@
+import { Card } from '../../components/ui'
 import type { ShelfBook } from './readingShelf'
 import './BookCard.css'
 
 export function BookCard({ book }: { book: ShelfBook }) {
   return (
-    <article className="book-card">
+    <Card padded={false} className="book-card">
       <div className={`cover-stage cover-stage--${book.cover}`}>
         <div className="book-cover">
           <h2>{book.title}</h2>
@@ -16,6 +17,6 @@ export function BookCard({ book }: { book: ShelfBook }) {
         </summary>
         <blockquote>{book.opening}</blockquote>
       </details>
-    </article>
+    </Card>
   )
 }

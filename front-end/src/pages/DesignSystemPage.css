@@ -1,0 +1,13 @@
+.design-samples {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 25rem), 1fr));
+  gap: var(--space-5);
+  margin-top: var(--space-6);
+  align-items: start;
+}
+
+.design-samples h2 { margin: 0 0 var(--space-4); }
+.sample-actions, .sample-badges { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.sample-actions, .design-samples .ui-loading { margin-top: var(--space-4); }
+.sample-badges { margin-bottom: var(--space-4); }
+.sample-title { overflow-wrap: anywhere; font: var(--text-lead)/var(--leading-body) var(--font-heading); }

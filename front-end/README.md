@@ -50,6 +50,24 @@ React Router handles browser history and direct links. The production server ser
 
 The catalog and book details use the starter reading shelf. Sign-in, registration, and the account and operations pages are navigable placeholders. Authentication, role checks, and live data belong to the upcoming session and API integration.
 
+## Design system
+
+Run `npm run dev` and open `/design-system` to try the components, submit an empty field to see its error state, or preview a title in a modal. The gallery is available during development.
+
+Use `src/styles/tokens.css` for shared colors, fonts, spacing, and surfaces. Headings use the Baskervville/Georgia serif stack and body text uses DM Sans/Segoe UI. The seven spacing steps run from 0.25 to 3 rem. Compact layouts have a 1 rem page gutter. At 48 rem the gutter grows to 1.5 rem and the desktop navigation appears. At 72 rem the gutter grows to 2 rem.
+
+Import the following components from `src/components/ui`:
+
+| Component | Use |
+| --- | --- |
+| `Button` | Choose `primary`, `secondary`, or `danger`. Specify `type="submit"` for form submission. |
+| `Input` | Supply a visible `label`, optional `hint`, and optional `error`. Native input props and refs pass through. |
+| `Badge`, `Alert` | Give status a text label and a `neutral`, `info`, `success`, `warning`, or `danger` tone. Danger alerts use an assertive announcement. |
+| `Dialog` | Control visibility with `open` and `onDismiss`. Supply a `title` for the accessible name. The native modal supports Escape and restores focus. |
+| `Table` | Supply a `caption` and native table sections with scoped headers. Wide tables scroll inside a keyboard-focusable region. |
+| `Card` | Group related content in an article. Set `padded={false}` for edge-to-edge artwork. |
+| `LoadingIndicator` | Supply a visible `label` for the operation. The spinner respects the reduced-motion preference. |
+
 ## Source layout
 
 | Path | Responsibility |

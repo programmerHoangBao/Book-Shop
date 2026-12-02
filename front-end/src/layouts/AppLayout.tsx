@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { Link, NavLink, useLocation } from 'react-router'
+import { Button } from '../components/ui'
 import './AppLayout.css'
 
 function MainNavigation() {
@@ -45,10 +46,10 @@ function MainNavigation() {
         if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false)
       }}
     >
-      <button className="menu-toggle" type="button" ref={toggle}
+      <Button variant="secondary" className="menu-toggle" ref={toggle}
         aria-expanded={open} aria-controls="main-nav-links" onClick={() => setOpen(!open)}>
         Menu <span className="menu-chevron" aria-hidden="true" />
-      </button>
+      </Button>
       <ul id="main-nav-links" className="nav-links" data-open={open}>
         <li><NavLink to="/catalog">Catalog</NavLink></li>
         <li><NavLink to="/account">My account</NavLink></li>

@@ -1,7 +1,8 @@
 .cover-stage {
   display: grid;
   place-items: center;
-  padding: 2rem 1rem;
+  padding: var(--space-6) var(--space-4);
+  border-radius: var(--radius-panel) var(--radius-panel) 0 0;
   background: var(--stage);
 }
 
@@ -41,20 +42,20 @@
 
 .book-cover h2 {
   margin: 0;
-  font: normal clamp(1.65rem, 3vw, 2.2rem)/1.05 var(--serif);
+  font: normal var(--text-heading)/var(--leading-heading) var(--font-heading);
   letter-spacing: -.04em;
   text-wrap: balance;
 }
 
-.book-cover p { margin: .7rem 0 0; font: italic 1rem var(--serif); }
+.book-cover p { margin: var(--space-3) 0 0; font: italic var(--text-body) var(--font-heading); }
 
-.book-opening { border-bottom: 1px solid var(--rule); }
+.book-opening { padding-inline: var(--space-4); }
 
 .book-opening summary {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 1rem .125rem;
+  padding-block: var(--space-4);
   font-weight: 600;
   cursor: pointer;
   list-style: none;
@@ -63,12 +64,11 @@
 .book-opening summary::-webkit-details-marker { display: none; }
 .book-opening summary::after { content: "+"; font-size: 1.2rem; }
 .book-opening[open] summary::after { content: "−"; }
-.book-opening summary:hover { color: #436a50; }
-.book-opening summary:focus-visible { outline: 2px solid #436a50; outline-offset: 2px; }
+.book-opening summary:hover { color: var(--color-brand); }
 
 .book-opening blockquote {
-  margin: 0 0 1.25rem;
-  padding-inline-start: 1rem;
-  border-inline-start: 2px solid var(--rule);
-  font: 1.08rem/1.6 var(--serif);
+  margin: 0 0 var(--space-4);
+  padding-inline-start: var(--space-4);
+  border-inline-start: 2px solid var(--color-border);
+  font: var(--text-lead)/var(--leading-body) var(--font-heading);
 }
