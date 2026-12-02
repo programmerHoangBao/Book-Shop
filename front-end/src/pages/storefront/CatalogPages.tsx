@@ -16,12 +16,12 @@ export function BookPage() {
   if (!book) return <NotFoundPage />
 
   return (
-    <main className="reading-room">
+    <>
       <Link to="/catalog">Catalog</Link>
       <h1>{book.title}</h1>
       <p className="introduction">{book.author}</p>
       <h2>Opening lines</h2>
       <blockquote>{book.opening}</blockquote>
-    </main>
+    </>
   )
 }

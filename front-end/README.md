@@ -55,7 +55,8 @@ The catalog and book details use the starter reading shelf. Sign-in, registratio
 | Path | Responsibility |
 | --- | --- |
 | `src/main.tsx` | Mount React and load global styles. |
-| `src/app/` | Compose the application shell and its current page. |
+| `src/app/` | Configure routes and render the current page inside the shared layout. |
+| `src/layouts/` | Provide the header, responsive navigation, main content container, and footer for every route. |
 | `src/pages/storefront/` | Assemble shopper-facing pages from feature components. |
 | `src/features/books/` | Keep book-specific components, styles, types, and starter data together. |
 | `src/styles/` | Define typography, shared colors, and page layout. |
