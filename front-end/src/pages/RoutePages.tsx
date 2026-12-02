@@ -1,4 +1,5 @@
 import { Link } from 'react-router'
+import { Alert } from '../components/ui'
 
 interface PageLink {
   path: string
@@ -23,7 +24,7 @@ export function PendingPage({ title, back }: { title: string; back: PageLink }) 
     <>
       <Link to={back.path}>{back.label}</Link>
       <h1>{title}</h1>
-      <p>This feature is in development.</p>
+      <Alert>This feature is in development.</Alert>
     </>
   )
 }

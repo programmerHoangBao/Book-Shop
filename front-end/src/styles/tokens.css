@@ -1,0 +1,54 @@
+:root {
+  --font-body: "DM Sans", "Segoe UI", sans-serif;
+  --font-heading: "Baskervville", Georgia, serif;
+  --text-small: .875rem;
+  --text-body: 1rem;
+  --text-lead: 1.125rem;
+  --text-heading: clamp(1.5rem, 3vw, 2.125rem);
+  --text-display: clamp(2.8rem, 7vw, 5.6rem);
+  --leading-body: 1.5;
+  --leading-heading: 1.1;
+
+  --color-canvas: #f8f6f0;
+  --color-surface: #fffdf8;
+  --color-text: #242d27;
+  --color-muted: #545c54;
+  --color-border: #cbc9be;
+  --color-control-border: #747c71;
+  --color-brand: #27483b;
+  --color-brand-hover: #19372b;
+  --color-on-brand: #fff;
+  --color-selected: #e6e9dc;
+  --color-focus: #436a50;
+  --color-info: #274d64;
+  --color-info-surface: #e6eff3;
+  --color-success: #295539;
+  --color-success-surface: #e4f0e5;
+  --color-warning: #704c0a;
+  --color-warning-surface: #fbefd1;
+  --color-danger: #8a3428;
+  --color-danger-surface: #f9e8e3;
+
+  --space-1: .25rem;
+  --space-2: .5rem;
+  --space-3: .75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-7: 3rem;
+  --radius-control: .25rem;
+  --radius-panel: .5rem;
+  --control-height: 2.75rem;
+  --content-width: 70rem;
+  --page-gutter: var(--space-4);
+  --shadow-raised: 0 .5rem 1.5rem #242d271a;
+}
+
+/* Compact is the base layout. Medium and wide layouts increase the shared gutter. */
+@media (min-width: 48rem) {
+  :root { --page-gutter: var(--space-5); }
+}
+
+@media (min-width: 72rem) {
+  :root { --page-gutter: var(--space-6); }
+}

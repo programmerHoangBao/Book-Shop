@@ -1,7 +1,11 @@
+import { lazy, Suspense } from 'react'
 import { Route, Routes } from 'react-router'
+import { LoadingIndicator } from '../components/ui'
 import { DirectoryPage, NotFoundPage, PendingPage } from '../pages/RoutePages'
 import { BookPage, CatalogPage } from '../pages/storefront/CatalogPages'
 import { HomePage } from '../pages/storefront/HomePage'
+
+const DesignSystemPage = import.meta.env.DEV ? lazy(() => import('../pages/DesignSystemPage')) : null
 
 const sections = [
   {
@@ -37,6 +41,11 @@ const sections = [
 export function AppRoutes() {
   return (
     <Routes>
+      {DesignSystemPage && (
+        <Route path="design-system" element={
+          <Suspense fallback={<LoadingIndicator />}><DesignSystemPage /></Suspense>
+        } />
+      )}
       <Route path="/" element={<HomePage />} />
       <Route path="catalog" element={<CatalogPage />} />
       <Route path="books/:bookId" element={<BookPage />} />
