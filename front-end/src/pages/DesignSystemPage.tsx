@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { ValidatedForm } from '../components/forms/ValidatedForm'
-import { Alert, Badge, Button, Card, ConfirmationDialog, Dialog, Input, LoadingIndicator, Table } from '../components/ui'
+import { Alert, Badge, Button, Card, ConfirmationDialog, Dialog, Input, LoadingIndicator, Table, useToast } from '../components/ui'
 import './DesignSystemPage.css'
 
 function validateTitle(values: FormData) {
@@ -10,6 +10,7 @@ function validateTitle(values: FormData) {
 }
 
 export default function DesignSystemPage() {
+  const notify = useToast()
   const form = useRef<HTMLFormElement>(null)
   const titleInput = useRef<HTMLInputElement>(null)
   const [title, setTitle] = useState('')
@@ -31,6 +32,16 @@ export default function DesignSystemPage() {
     // Close the modal before moving focus back to the editable field.
     flushSync(() => form.current?.reset())
     titleInput.current?.focus()
+    notify('success', 'Draft discarded.')
+  }
+
+  async function copyTitle() {
+    try {
+      await navigator.clipboard.writeText(title)
+      notify('success', 'Title copied to clipboard.')
+    } catch {
+      notify('error', 'Couldn’t copy the title. Select the text in the Book title field and copy it manually.')
+    }
   }
 
   return (
@@ -54,6 +65,7 @@ export default function DesignSystemPage() {
                 />
                 <div className="sample-actions">
                   <Button type="submit">Preview title</Button>
+                  <Button variant="secondary" onClick={copyTitle} disabled={!title.trim()}>Copy title</Button>
                   <Button variant="secondary" onClick={requestReset} disabled={!title && !errors.title}>Reset</Button>
                 </div>
               </>

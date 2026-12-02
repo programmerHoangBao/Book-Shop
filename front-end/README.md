@@ -68,10 +68,13 @@ Import the following components from `src/components/ui`:
 | `Table` | Supply a `caption` and native table sections with scoped headers. Wide tables scroll inside a keyboard-focusable region. |
 | `Card` | Group related content in an article. Set `padded={false}` for edge-to-edge artwork. |
 | `LoadingIndicator` | Supply a visible `label` for the operation. The spinner respects the reduced-motion preference. |
+| `useToast` | Returns a `notify` function for operation feedback. The shared `ToastProvider` keeps notifications visible across route changes. |
 
 Open a confirmation dialog when the user requests an action. Run the operation in `onConfirm` and close the dialog on success. `onCancel` handles both the secondary button and Escape. Use `cancelLabel="Keep order"` when the confirm button says “Cancel order”. For a restore action, use `confirmVariant="primary"` with a label such as “Restore book”.
 
 For an API call, set `pending` while the request is in flight to show progress and disable both choices. If the request fails, clear `pending` and pass a user-facing `error` message. The draft preview on `/design-system` demonstrates the synchronous flow.
+
+Call `const notify = useToast()` in a component. After an operation succeeds, call `notify('success', 'Changes saved.')`. When a failure is recoverable, explain the next step with a message such as `notify('error', 'Couldn’t save your changes. Check your connection and try again.')`. Success messages clear after five seconds and stay visible while hovered or focused. Errors stay until dismissed. The design-system page demonstrates both outcomes with its **Copy title** button.
 
 ## Forms
 
