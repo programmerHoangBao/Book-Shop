@@ -10,45 +10,9 @@
 
 body { margin: 0; }
 
-#root {
-  width: min(100% - 3rem, 70rem);
-  margin-inline: auto;
-}
-
-.masthead {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  padding-block: .75rem;
-  align-items: center;
-  gap: .65rem;
-  min-height: 4.75rem;
-  border-bottom: 1px solid var(--rule);
-  font: bold 1.4rem var(--serif);
-}
-
-.brand, .masthead nav {
-  display: flex;
-  align-items: center;
-  gap: .65rem;
-}
-
 a { color: inherit; }
-.brand { text-decoration: none; }
-.masthead nav { flex-wrap: wrap; gap: 1rem; font: 500 1rem "DM Sans", "Segoe UI", sans-serif; }
-.masthead nav a { text-decoration: none; }
-.masthead nav a:hover, .masthead nav a[aria-current="page"] { text-decoration: underline; }
 .page-links { display: grid; gap: .85rem; padding-left: 1.25rem; }
-.reading-room > a:first-child { display: inline-block; margin-bottom: 1rem; }
-
-.book-mark {
-  width: 1.35rem;
-  height: 1.3rem;
-  border-inline: .32rem solid currentColor;
-  background: linear-gradient(78deg, transparent 38%, currentColor 39% 64%, transparent 65%);
-}
-
-.reading-room { padding-block: clamp(2.5rem, 6vw, 5.5rem); }
+.page-container > a:first-child { display: inline-block; margin-bottom: 1rem; }
 
 h1 {
   margin: 0;
