@@ -1,15 +1,20 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
+import { ValidatedForm } from '../components/forms/ValidatedForm'
 import { Alert, Badge, Button, Card, Dialog, Input, LoadingIndicator, Table } from '../components/ui'
 import './DesignSystemPage.css'
 
+function validateTitle(values: FormData) {
+  const title = values.get('title')
+  return { title: typeof title === 'string' && title.trim() ? undefined : 'Enter a book title.' }
+}
+
 export default function DesignSystemPage() {
+  const formId = useId()
   const [title, setTitle] = useState('')
-  const [attempted, setAttempted] = useState(false)
   const [open, setOpen] = useState(false)
 
   function reset() {
     setTitle('')
-    setAttempted(false)
     setOpen(false)
   }
 
@@ -19,26 +24,28 @@ export default function DesignSystemPage() {
       <div className="design-samples">
         <Card>
           <h2>Inputs, buttons and dialogs</h2>
-          <form onSubmit={(event) => {
-            event.preventDefault()
-            setAttempted(true)
-            if (title.trim()) setOpen(true)
-          }}>
-            <Input
-              label="Book title"
-              hint="Enter a title to preview the dialog."
-              value={title}
-              onChange={(event) => setTitle(event.target.value)}
-              error={attempted && !title.trim() ? 'Enter a book title.' : undefined}
-            />
-            <div className="sample-actions">
-              <Button type="submit">Preview title</Button>
-              <Button variant="secondary" onClick={reset} disabled={!title && !attempted}>Reset</Button>
-            </div>
-          </form>
+          <ValidatedForm id={formId} validate={validateTitle} onValidSubmit={() => setOpen(true)} onReset={reset}>
+            {(errors) => (
+              <>
+                <Input
+                  name="title"
+                  label="Book title"
+                  hint="Enter a title to preview the dialog."
+                  required
+                  value={title}
+                  onChange={(event) => setTitle(event.target.value)}
+                  error={errors.title}
+                />
+                <div className="sample-actions">
+                  <Button type="submit">Preview title</Button>
+                  <Button type="reset" variant="secondary" disabled={!title && !errors.title}>Reset</Button>
+                </div>
+              </>
+            )}
+          </ValidatedForm>
           <Dialog open={open} title="Book preview" onDismiss={() => setOpen(false)}>
             <p className="sample-title">{title}</p>
-            <Button variant="danger" onClick={reset}>Discard draft</Button>
+            <Button type="reset" form={formId} variant="danger">Discard draft</Button>
           </Dialog>
         </Card>
         <Card>

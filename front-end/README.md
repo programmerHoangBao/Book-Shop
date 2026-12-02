@@ -68,6 +68,30 @@ Import the following components from `src/components/ui`:
 | `Card` | Group related content in an article. Set `padded={false}` for edge-to-edge artwork. |
 | `LoadingIndicator` | Supply a visible `label` for the operation. The spinner respects the reduced-motion preference. |
 
+## Forms
+
+Use `ValidatedForm` with named controls. Set native constraints such as `required`, `type="email"`, or `min` on each control. Pass its error to `Input` to display the message below the field and associate it with the input for screen readers.
+
+```tsx
+import { ValidatedForm } from './components/forms/ValidatedForm'
+import { Button, Input } from './components/ui'
+
+function ContactForm({ save }: { save: (values: FormData) => void }) {
+  return (
+    <ValidatedForm onValidSubmit={save}>
+      {(errors) => (
+        <>
+          <Input name="email" label="Email address" type="email" required error={errors.email} />
+          <Button type="submit">Save</Button>
+        </>
+      )}
+    </ValidatedForm>
+  )
+}
+```
+
+A field shows errors after blur and updates as the user edits. Submitting checks all named fields and focuses the first invalid control. For custom or cross-field rules, pass a `validate(values)` function that returns messages keyed by field name. These messages take precedence over the browser's validation messages. A `type="reset"` button clears validation feedback. For controlled inputs, restore their values in `onReset`. The title preview on `/design-system` demonstrates both custom validation and reset.
+
 ## Source layout
 
 | Path | Responsibility |
