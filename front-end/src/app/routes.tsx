@@ -1,7 +1,8 @@
 import { lazy, Suspense } from 'react'
 import { Route, Routes } from 'react-router'
 import { LoadingIndicator } from '../components/ui'
-import { DirectoryPage, NotFoundPage, PendingPage } from '../pages/RoutePages'
+import { NotFoundPage } from '../pages/ErrorPages'
+import { DirectoryPage, PendingPage } from '../pages/RoutePages'
 import { BookPage, CatalogPage } from '../pages/storefront/CatalogPages'
 import { HomePage } from '../pages/storefront/HomePage'
 

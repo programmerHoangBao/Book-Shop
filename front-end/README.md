@@ -50,6 +50,8 @@ React Router handles browser history and direct links. The production server ser
 
 The catalog and book details use the starter reading shelf. Sign-in, registration, and the account and operations pages are navigable placeholders. Authentication, role checks, and live data belong to the upcoming session and API integration.
 
+Unknown URLs and missing book IDs show a not-found page with links to the catalog and reading shelf. If a routed page fails to render, the shared navigation stays available and a new navigation clears the route error. If the router, layout, or a shared provider fails to render, a standalone screen offers a reload and a direct link home.
+
 ## Design system
 
 Run `npm run dev` and open `/design-system` to try the components, submit an empty field to see its error state, or preview a title in a modal. The gallery is available during development.

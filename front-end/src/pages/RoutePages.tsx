@@ -28,12 +28,3 @@ export function PendingPage({ title, back }: { title: string; back: PageLink }) 
     </>
   )
 }
-
-export function NotFoundPage() {
-  return (
-    <>
-      <h1>Page not found</h1>
-      <p><Link to="/">Return to the reading shelf</Link></p>
-    </>
-  )
-}

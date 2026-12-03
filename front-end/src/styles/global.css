@@ -28,6 +28,14 @@ h2 { font-size: var(--text-heading); }
 h3 { font-size: var(--text-lead); }
 .introduction { margin: var(--space-4) 0 var(--space-6); color: var(--color-muted); }
 
+.recovery-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-4); }
+.recovery-actions a { display: inline-flex; align-items: center; min-height: var(--control-height); }
+.application-fallback {
+  width: min(var(--content-width), 100% - 2 * var(--page-gutter));
+  margin-inline: auto;
+  padding-block: clamp(2.5rem, 6vw, 5.5rem);
+}
+
 .shelf {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));

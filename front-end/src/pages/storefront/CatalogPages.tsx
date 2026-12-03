@@ -1,6 +1,7 @@
 import { Link, useParams } from 'react-router'
 import { readingShelf } from '../../features/books/readingShelf'
-import { DirectoryPage, NotFoundPage } from '../RoutePages'
+import { NotFoundPage } from '../ErrorPages'
+import { DirectoryPage } from '../RoutePages'
 
 export function CatalogPage() {
   const links = readingShelf.map((book) => ({
@@ -13,7 +14,7 @@ export function CatalogPage() {
 export function BookPage() {
   const { bookId } = useParams()
   const book = readingShelf.find((item) => item.id === bookId)
-  if (!book) return <NotFoundPage />
+  if (!book) return <NotFoundPage missingBook />
 
   return (
     <>
