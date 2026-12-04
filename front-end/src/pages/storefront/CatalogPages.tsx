@@ -18,11 +18,11 @@ export function BookPage() {
 
   return (
     <>
-      <Link to="/catalog">Catalog</Link>
+      <Link className="back-link" to="/catalog">Catalog</Link>
       <h1>{book.title}</h1>
       <p className="introduction">{book.author}</p>
       <h2>Opening lines</h2>
-      <blockquote>{book.opening}</blockquote>
+      <blockquote className="reading-passage">{book.opening}</blockquote>
     </>
   )
 }

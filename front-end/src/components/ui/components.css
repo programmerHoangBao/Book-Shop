@@ -145,6 +145,12 @@
 }
 .ui-table thead { background: var(--color-selected); }
 
+@media (max-width: 30rem) {
+  .ui-card[data-padded="true"], .ui-dialog { padding: var(--space-4); }
+  .ui-table th, .ui-table td { padding: var(--space-2); }
+  .ui-dialog-actions { display: grid; grid-template-columns: minmax(0, 1fr); }
+}
+
 .ui-loading { display: inline-flex; align-items: center; gap: var(--space-2); color: var(--color-muted); }
 .ui-spinner {
   flex: none;
