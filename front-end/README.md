@@ -22,7 +22,15 @@ Copy `.env.example` to `.env.local` inside `front-end/` for local settings. For 
 | `VITE_API_BASE_URL` | API base including its path. Defaults to `/api` on the storefront origin. If the backend runs on another origin, supply its full URL including `/api`. |
 | `VITE_GOOGLE_CLIENT_ID` | Optional public Google web client ID. Use the same ID as the backend's `Authentication:Google:ClientId`. The frontend also accepts `Google_Client_Id` when the Vite-prefixed value is blank or unset. |
 
-Use `apiUrl('books')` from `src/config/env.ts` to build the catalog URL. The module also exports `googleClientId`, which is `undefined` when omitted. The browser can read both settings. Keep OAuth client secrets and backend credentials on the server.
+Use `apiFetch` from `src/api/httpClient.ts` for backend requests. Pass an endpoint relative to the API base and any standard fetch options, such as a method, body, headers, or abort signal. The client returns a native `Response`, so callers can check the HTTP status before reading the body.
+
+```ts
+const response = await apiFetch('books?pageSize=10')
+if (!response.ok) throw new Error(`Catalog request failed (HTTP ${response.status})`)
+const { data } = await response.json()
+```
+
+`src/config/env.ts` also exports `googleClientId`, which is `undefined` when omitted. The browser can read both settings. Keep OAuth client secrets and backend credentials on the server.
 
 ## Build and run in production
 
