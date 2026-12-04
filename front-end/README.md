@@ -22,13 +22,22 @@ Copy `.env.example` to `.env.local` inside `front-end/` for local settings. For 
 | `VITE_API_BASE_URL` | API base including its path. Defaults to `/api` on the storefront origin. If the backend runs on another origin, supply its full URL including `/api`. |
 | `VITE_GOOGLE_CLIENT_ID` | Optional public Google web client ID. Use the same ID as the backend's `Authentication:Google:ClientId`. The frontend also accepts `Google_Client_Id` when the Vite-prefixed value is blank or unset. |
 
-Use `apiFetch` from `src/api/httpClient.ts` for backend requests. Pass an endpoint relative to the API base and any standard fetch options, such as a method, body, headers, or abort signal. The client returns a native `Response`, so callers can check the HTTP status before reading the body.
+Use `apiFetch`, `apiJson`, and `apiFormData` from `src/api/httpClient.ts` for backend requests. Each accepts an endpoint relative to the configured API base and returns a native `Response`. Check `response.ok` before reading the body.
 
 ```ts
-const response = await apiFetch('books?pageSize=10')
+const response = await apiFetch('books', { query: { cursor, pageSize: 10 }, signal })
 if (!response.ok) throw new Error(`Catalog request failed (HTTP ${response.status})`)
 const { data } = await response.json()
+
+await apiJson(`books/${bookId}`, changes, { method: 'PUT' })
+
+const form = new FormData()
+form.append('File', file)
+form.append('StoreId', storeId)
+await apiFormData('books/import/new', form)
 ```
+
+All three helpers accept fetch options and a `query` object or `URLSearchParams`. Array values produce repeated keys. Null and undefined values are skipped. Both body helpers default to POST. `apiJson` serializes the body as JSON. `apiFormData` lets the browser set the multipart content type and boundary.
 
 `src/config/env.ts` also exports `googleClientId`, which is `undefined` when omitted. The browser can read both settings. Keep OAuth client secrets and backend credentials on the server.
 
