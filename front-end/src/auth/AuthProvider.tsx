@@ -1,7 +1,9 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
+import { authService } from '../api/auth'
 import type { AuthTokens } from '../api/auth'
-import { registerApiAccessTokenProvider } from '../api/httpClient'
+import { registerApiAuthProvider } from '../api/httpClient'
+import { useNavigate } from 'react-router'
 
 export interface AuthenticatedUser {
   userId: string
@@ -96,17 +98,39 @@ function readIdentity(session: AuthTokens): { user: AuthenticatedUser; roles: st
 export function AuthProvider({ children }: { children: ReactNode }) {
   // The backend returns tokens in JSON and defines no cookie contract; keep the session in memory.
   const [session, updateSession] = useState<AuthTokens | null>(null)
-  const accessTokenRef = useRef<string | null>(null)
-  useEffect(() => registerApiAccessTokenProvider(() => accessTokenRef.current), [])
+  const sessionRef = useRef<AuthTokens | null>(null)
+  const navigate = useNavigate()
 
   const setSession = useCallback((nextSession: AuthTokens) => {
-    accessTokenRef.current = nextSession.accessToken
+    sessionRef.current = nextSession
     updateSession(nextSession)
   }, [])
   const clearSession = useCallback(() => {
-    accessTokenRef.current = null
+    sessionRef.current = null
     updateSession(null)
   }, [])
+
+  useEffect(() => registerApiAuthProvider({
+    getAccessToken: () => sessionRef.current?.accessToken,
+    refreshAccessToken: async () => {
+      const refreshToken = sessionRef.current?.refreshToken
+      if (!refreshToken) return { expired: true }
+
+      const result = await authService.refreshToken({ refreshToken })
+      if (result.isSuccess && result.data?.accessToken && result.data?.refreshToken) {
+        setSession(result.data)
+        return { accessToken: result.data.accessToken }
+      }
+
+      if (result.httpStatus === 403 || result.responseCode === 'E009') return { expired: true }
+      return null
+    },
+    onRefreshTokenExpired: () => {
+      clearSession()
+      navigate('/login', { replace: true, state: { reason: 'session-expired' } })
+    },
+  }), [clearSession, navigate, setSession])
+
   const identity = useMemo(() => session ? readIdentity(session) : null, [session])
 
   const value = useMemo<AuthContextValue>(() => ({

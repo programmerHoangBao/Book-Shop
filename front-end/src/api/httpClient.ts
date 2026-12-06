@@ -7,15 +7,47 @@ export type ApiRequestOptions = RequestInit & { query?: QueryParams; accessToken
 type BodyOptions = Omit<ApiRequestOptions, 'body'>
 
 export type ApiAccessTokenProvider = () => string | null | undefined
-const noAccessToken: ApiAccessTokenProvider = () => undefined
-let accessTokenProvider: ApiAccessTokenProvider = noAccessToken
+export type ApiTokenRefreshResult = { accessToken: string } | { expired: true } | null
 
-/** Register the active session's token source for requests marked `requiresAuth`. */
-export function registerApiAccessTokenProvider(provider: ApiAccessTokenProvider): () => void {
-  accessTokenProvider = provider
+export interface ApiAuthProvider {
+  getAccessToken: ApiAccessTokenProvider
+  refreshAccessToken: () => Promise<ApiTokenRefreshResult>
+  onRefreshTokenExpired: () => void
+}
+
+const noAuthProvider: ApiAuthProvider = {
+  getAccessToken: () => undefined,
+  refreshAccessToken: async () => null,
+  onRefreshTokenExpired: () => undefined,
+}
+let authProvider = noAuthProvider
+let pendingTokenRefresh: Promise<string | null> | null = null
+
+/** Register the active session and its refresh behavior for protected requests. */
+export function registerApiAuthProvider(provider: ApiAuthProvider): () => void {
+  authProvider = provider
   return () => {
-    if (accessTokenProvider === provider) accessTokenProvider = noAccessToken
+    if (authProvider === provider) authProvider = noAuthProvider
   }
+}
+
+function refreshAccessToken(): Promise<string | null> {
+  if (pendingTokenRefresh) return pendingTokenRefresh
+
+  const provider = authProvider
+  pendingTokenRefresh = provider.refreshAccessToken()
+    .then((result) => {
+      if (result && 'expired' in result) {
+        provider.onRefreshTokenExpired()
+        return null
+      }
+      return result?.accessToken ?? null
+    })
+    .finally(() => {
+      pendingTokenRefresh = null
+    })
+
+  return pendingTokenRefresh
 }
 
 function encodeQuery(query: QueryParams): string {
@@ -46,15 +78,40 @@ function appendQuery(endpoint: string, query: QueryParams): string {
 }
 
 /** Fetch a backend endpoint relative to the configured API base. */
-export function apiFetch(endpoint: string, { query, accessToken, requiresAuth, ...options }: ApiRequestOptions = {}): Promise<Response> {
+export async function apiFetch(endpoint: string, { query, accessToken, requiresAuth, ...options }: ApiRequestOptions = {}): Promise<Response> {
+  const url = apiUrl(query ? appendQuery(endpoint, query) : endpoint)
   const headers = new Headers(options.headers)
-  const token = accessToken ?? (requiresAuth ? accessTokenProvider() : undefined)
+  const token = accessToken ?? (requiresAuth ? authProvider.getAccessToken() : undefined)
   if (token) headers.set('Authorization', `Bearer ${token}`)
-  return fetch(apiUrl(query ? appendQuery(endpoint, query) : endpoint), {
+  const requestOptions: RequestInit = {
     ...options,
     credentials: options.credentials ?? 'omit',
     headers,
-  })
+  }
+  const response = await fetch(url, requestOptions)
+
+  if (!requiresAuth || accessToken !== undefined || response.status !== 401) return response
+
+  // Another request may already have renewed the session while this request was in flight.
+  const latestAccessToken = authProvider.getAccessToken()
+  if (latestAccessToken && latestAccessToken !== token) {
+    const retryHeaders = new Headers(requestOptions.headers)
+    retryHeaders.set('Authorization', `Bearer ${latestAccessToken}`)
+    return fetch(url, { ...requestOptions, headers: retryHeaders })
+  }
+
+  let renewedAccessToken: string | null
+  try {
+    renewedAccessToken = await refreshAccessToken()
+  } catch {
+    // A network or server error during renewal should not hide the original API response.
+    return response
+  }
+  if (!renewedAccessToken) return response
+
+  const retryHeaders = new Headers(requestOptions.headers)
+  retryHeaders.set('Authorization', `Bearer ${renewedAccessToken}`)
+  return fetch(url, { ...requestOptions, headers: retryHeaders })
 }
 
 /** Send a JSON body, using POST unless a method is supplied. */
@@ -115,7 +172,7 @@ export async function normalizeApiResponse<T = unknown>(response: Response): Pro
     }
   }
 
-  if (response.status === 401 || response.status === 403) {
+  if (response.status === 401 || (response.status === 403 && !isApiResponse(body))) {
     // Authentication middleware bodies are framework-generated or empty, so preserve them raw.
     return { isSuccess: false, httpStatus: response.status, data: body as T }
   }
