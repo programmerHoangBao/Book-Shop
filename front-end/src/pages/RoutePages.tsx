@@ -1,5 +1,5 @@
 import { Link } from 'react-router'
-import { Alert } from '../components/ui'
+import { Alert, AsyncState } from '../components/ui'
 
 interface PageLink {
   path: string
@@ -10,11 +10,13 @@ export function DirectoryPage({ title, links }: { title: string; links: PageLink
   return (
     <>
       <h1>{title}</h1>
-      <ul className="page-links" role="list">
-        {links.map(({ path, label }) => (
-          <li key={path}><Link to={path}>{label}</Link></li>
-        ))}
-      </ul>
+      {links.length === 0
+        ? <AsyncState status="empty" />
+        : <ul className="page-links" role="list">
+            {links.map(({ path, label }) => (
+              <li key={path}><Link to={path}>{label}</Link></li>
+            ))}
+          </ul>}
     </>
   )
 }

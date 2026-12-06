@@ -152,6 +152,19 @@
 }
 
 .ui-loading { display: inline-flex; align-items: center; gap: var(--space-2); color: var(--color-muted); }
+.ui-async-state, .ui-async-error { display: grid; justify-items: start; gap: var(--space-3); }
+.ui-async-state { margin-block: var(--space-4); }
+.ui-empty-state {
+  width: 100%;
+  padding: var(--space-5);
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius-panel);
+  background: var(--color-surface);
+}
+.ui-empty-state h2, .ui-empty-state p { margin: 0; }
+.ui-empty-state p { color: var(--color-muted); }
+.ui-mutation-feedback { margin-block: var(--space-3); }
+.ui-form-fields { min-width: 0; margin: 0; padding: 0; border: 0; }
 .ui-spinner {
   flex: none;
   width: 1em;

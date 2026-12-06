@@ -112,7 +112,18 @@ Import the following components from `src/components/ui`:
 | `Table` | Supply a `caption` and native table sections with scoped headers. Wide tables scroll inside a keyboard-focusable region. |
 | `Card` | Group related content in an article. Set `padded={false}` for edge-to-edge artwork. |
 | `LoadingIndicator` | Supply a visible `label` for the operation. The spinner respects the reduced-motion preference. |
+| `AsyncState` | Present query loading, empty, error/retry, and success states consistently. |
+| `MutationFeedback` | Present mutation pending, error/retry, and success feedback. A retry action is opt-in. |
 | `useToast` | Returns a `notify` function for operation feedback. The shared `ToastProvider` keeps notifications visible across route changes. |
+
+Use `AsyncState` around page query results. For errors, supply `onRetry` only when another request is safe; if the response includes `Retry-After`, the retry button stays disabled until that delay passes. Retries are always user initiated. `MutationFeedback` follows the same pattern for writes, but only shows a retry button when its caller supplies `onRetry` with a safe strategy such as reusing the same idempotency key.
+
+```tsx
+{loading ? <AsyncState status="loading" label="Loading orders…" />
+  : error ? <AsyncState status="error" error={error} onRetry={loadOrders} />
+    : orders.length === 0 ? <AsyncState status="empty" title="No orders yet" />
+      : <AsyncState status="success"><OrderTable orders={orders} /></AsyncState>}
+```
 
 Open a confirmation dialog when the user requests an action. Run the operation in `onConfirm` and close the dialog on success. `onCancel` handles both the secondary button and Escape. Use `cancelLabel="Keep order"` when the confirm button says “Cancel order”. For a restore action, use `confirmVariant="primary"` with a label such as “Restore book”.
 
@@ -144,7 +155,7 @@ function ContactForm({ save }: { save: (values: FormData) => void }) {
 
 A field shows errors after blur and updates as the user edits. Submitting checks all named fields and focuses the first invalid control. For custom or cross-field rules, pass a `validate(values)` function that returns messages keyed by field name. These messages take precedence over the browser's validation messages. A `type="reset"` button clears validation feedback. For controlled inputs, restore their values in `onReset`. The title preview on `/design-system` demonstrates both custom validation and reset.
 
-For API submissions, return the `Response` from `onValidSubmit` (or return a `NormalizedApiResponse`). `ValidatedForm` converts `400`/`E001` messages into field errors when the text or field key matches a control's `name` or label. Unmatched validation messages appear in a form-level alert. Editing a field clears that field's stale server error; other field errors remain until edited or resubmitted. `mapApiError` in `src/api/errors.ts` classifies business, network, server, and unknown errors with consistent user-facing messages; forms use it for non-validation failures and thrown request errors. Stack traces and recognized exception, database, and file-path details are suppressed from form messages.
+For API submissions, return the `Response` from `onValidSubmit` (or return a `NormalizedApiResponse`). `ValidatedForm` converts `400`/`E001` messages into field errors when the text or field key matches a control's `name` or label. Unmatched validation messages appear in a form-level alert. It disables the fields while submitting, supports an optional `successMessage`, and exposes `isSubmitting` as the render callback's second argument. `onRetry` is optional and should only be provided when the write has a safe retry strategy; when provided it receives the original submitted `FormData`. Editing a field clears that field's stale server error; other field errors remain until edited or resubmitted. `mapApiError` in `src/api/errors.ts` distinguishes unauthenticated, forbidden, rate-limited, business, network, server, and unknown errors. Stack traces and recognized exception, database, and file-path details are suppressed from form messages.
 
 ## Source layout
 
