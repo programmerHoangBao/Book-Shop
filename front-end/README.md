@@ -37,7 +37,11 @@ form.append('StoreId', storeId)
 await apiFormData('books/import/new', form)
 ```
 
-All three helpers accept fetch options and a `query` object or `URLSearchParams`. Array values produce repeated keys. Null and undefined values are skipped. Both body helpers default to POST. `apiJson` serializes the body as JSON. `apiFormData` lets the browser set the multipart content type and boundary.
+All three helpers accept fetch options and a `query` object or `URLSearchParams`. Array values produce repeated keys. Null and undefined values are skipped. Both body helpers default to POST. `apiJson` serializes the body as JSON. `apiFormData` lets the browser set the multipart content type and boundary. Pass `accessToken` in the options for a protected request; the helper adds `Authorization: Bearer <accessToken>` while preserving other headers. Requests without a token keep their existing authorization behavior.
+
+```ts
+await apiFetch('protected/endpoint', { accessToken })
+```
 
 `src/config/env.ts` also exports `googleClientId`, which is `undefined` when omitted. The browser can read both settings. Keep OAuth client secrets and backend credentials on the server.
 

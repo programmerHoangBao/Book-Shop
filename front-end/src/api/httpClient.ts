@@ -2,7 +2,7 @@ import { apiUrl } from '../config/env'
 
 type QueryValue = string | number | boolean | null | undefined
 export type QueryParams = URLSearchParams | Readonly<Record<string, QueryValue | readonly QueryValue[]>>
-export type ApiRequestOptions = RequestInit & { query?: QueryParams }
+export type ApiRequestOptions = RequestInit & { query?: QueryParams; accessToken?: string }
 type BodyOptions = Omit<ApiRequestOptions, 'body'>
 
 function encodeQuery(query: QueryParams): string {
@@ -33,8 +33,10 @@ function appendQuery(endpoint: string, query: QueryParams): string {
 }
 
 /** Fetch a backend endpoint relative to the configured API base. */
-export function apiFetch(endpoint: string, { query, ...options }: ApiRequestOptions = {}): Promise<Response> {
-  return fetch(apiUrl(query ? appendQuery(endpoint, query) : endpoint), options)
+export function apiFetch(endpoint: string, { query, accessToken, ...options }: ApiRequestOptions = {}): Promise<Response> {
+  const headers = new Headers(options.headers)
+  if (accessToken) headers.set('Authorization', `Bearer ${accessToken}`)
+  return fetch(apiUrl(query ? appendQuery(endpoint, query) : endpoint), { ...options, headers })
 }
 
 /** Send a JSON body, using POST unless a method is supplied. */
