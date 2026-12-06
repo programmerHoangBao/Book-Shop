@@ -24,6 +24,8 @@ Copy `.env.example` to `.env.local` inside `front-end/` for local settings. For 
 
 Use `apiFetch`, `apiJson`, and `apiFormData` from `src/api/httpClient.ts` for backend requests. Each accepts an endpoint relative to the configured API base and returns a native `Response`. Pass that response to `normalizeApiResponse` to parse its body and unwrap the common envelope when present.
 
+Authentication methods are available from `src/api/auth.ts` as named functions or through `authService`. They use the documented `/auth` routes and return typed `NormalizedApiResponse` values; request and response data types are exported from the same module.
+
 ```ts
 import { apiFetch, apiFormData, apiJson, normalizeApiResponse } from './src/api/httpClient'
 import type { ApiCollection } from './src/api/types'
