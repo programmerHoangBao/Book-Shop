@@ -23,6 +23,16 @@ Copy `.env.example` to `.env.local` inside `front-end/` for local settings. For 
 | `VITE_GOOGLE_CLIENT_ID` | Optional public Google web client ID. Use the same ID as the backend's `Authentication:Google:ClientId`. The frontend also accepts `Google_Client_Id` when the Vite-prefixed value is blank or unset. |
 | `VITE_CURRENCY_CODE` | ISO 4217 currency used to display book prices. Defaults to `USD`. |
 
+
+Use `apiFetch`, `apiJson`, and `apiFormData` from `src/api/httpClient.ts` for backend requests. Each accepts an endpoint relative to the configured API base and returns a native `Response`. Check `response.ok` before reading the body.
+
+```ts
+const response = await apiFetch('books', { query: { cursor, pageSize: 10 }, signal })
+if (!response.ok) throw new Error(`Catalog request failed (HTTP ${response.status})`)
+const { data } = await response.json()
+
+await apiJson(`books/${bookId}`, changes, { method: 'PUT' })
+=======
 Use `apiFetch`, `apiJson`, and `apiFormData` from `src/api/httpClient.ts` for backend requests. Each accepts an endpoint relative to the configured API base and returns a native `Response`. Pass that response to `normalizeApiResponse` to parse its body and unwrap the common envelope when present.
 
 Authentication methods are available from `src/api/auth.ts` as named functions or through `authService`. They use the documented `/auth` routes and return typed `NormalizedApiResponse` values; request and response data types are exported from the same module.
@@ -56,6 +66,13 @@ await apiJson(`books/${bookId}`, changes, { method: 'PUT', requiresAuth: true })
 const form = new FormData()
 form.append('File', file)
 form.append('StoreId', storeId)
+await apiFormData('books/import/new', form)
+```
+
+All three helpers accept fetch options and a `query` object or `URLSearchParams`. Array values produce repeated keys. Null and undefined values are skipped. Both body helpers default to POST. `apiJson` serializes the body as JSON. `apiFormData` lets the browser set the multipart content type and boundary.
+
+`src/config/env.ts` also exports `googleClientId`, which is `undefined` when omitted. The browser can read both settings. Keep OAuth client secrets and backend credentials on the server.
+=======
 await apiFormData('books/import/new', form, { requiresAuth: true })
 ```
 

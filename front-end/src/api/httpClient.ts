@@ -1,4 +1,10 @@
 import { apiUrl } from '../config/env'
+
+type QueryValue = string | number | boolean | null | undefined
+export type QueryParams = URLSearchParams | Readonly<Record<string, QueryValue | readonly QueryValue[]>>
+export type ApiRequestOptions = RequestInit & { query?: QueryParams }
+type BodyOptions = Omit<ApiRequestOptions, 'body'>
+
 import { invalidateQueriesForMutation } from './queryInvalidation'
 import type { ApiResponse, NormalizedApiResponse } from './types'
 import { parseRetryAfterSeconds } from './retryAfter'
@@ -83,6 +89,10 @@ function appendQuery(endpoint: string, query: QueryParams): string {
   return path + separator + encoded + endpoint.slice(end)
 }
 
+
+/** Fetch a backend endpoint relative to the configured API base. */
+export function apiFetch(endpoint: string, { query, ...options }: ApiRequestOptions = {}): Promise<Response> {
+  return fetch(apiUrl(query ? appendQuery(endpoint, query) : endpoint), options)
 async function retryWithAccessToken(url: string, requestOptions: RequestInit, token: string): Promise<Response> {
   const retryHeaders = new Headers(requestOptions.headers)
   retryHeaders.set('Authorization', `Bearer ${token}`)
@@ -160,7 +170,6 @@ export function apiFormData(endpoint: string, body: FormData, options: BodyOptio
   headers.delete('Content-Type')
   return apiFetch(endpoint, { ...options, method: options.method ?? 'POST', headers, body })
 }
-
 function isApiResponse(value: unknown): value is ApiResponse<unknown> {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) return false
 
