@@ -1,4 +1,5 @@
 import { apiUrl } from '../config/env'
+import type { ApiResponse, NormalizedApiResponse } from './types'
 
 type QueryValue = string | number | boolean | null | undefined
 export type QueryParams = URLSearchParams | Readonly<Record<string, QueryValue | readonly QueryValue[]>>
@@ -51,4 +52,45 @@ export function apiFormData(endpoint: string, body: FormData, options: BodyOptio
   const headers = new Headers(options.headers)
   headers.delete('Content-Type')
   return apiFetch(endpoint, { ...options, method: options.method ?? 'POST', headers, body })
+}
+
+function isApiResponse(value: unknown): value is ApiResponse<unknown> {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return false
+
+  const candidate = value as Record<string, unknown>
+  return typeof candidate.isSuccess === 'boolean'
+    && typeof candidate.responseCode === 'string'
+    && typeof candidate.message === 'string'
+    && typeof candidate.httpStatus === 'number'
+    && 'data' in candidate
+}
+
+/** Parse a response and unwrap the common envelope when the body has that shape. */
+export async function normalizeApiResponse<T = unknown>(response: Response): Promise<NormalizedApiResponse<T>> {
+  const text = await response.text()
+  let body: unknown = null
+
+  if (text.trim()) {
+    try {
+      body = JSON.parse(text)
+    } catch {
+      body = text
+    }
+  }
+
+  if (isApiResponse(body)) {
+    return {
+      isSuccess: response.ok && body.isSuccess,
+      responseCode: body.responseCode,
+      message: body.message,
+      httpStatus: response.status,
+      data: body.data as T,
+    }
+  }
+
+  return {
+    isSuccess: response.ok,
+    httpStatus: response.status,
+    data: body as T,
+  }
 }
