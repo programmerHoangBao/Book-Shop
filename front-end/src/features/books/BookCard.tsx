@@ -15,7 +15,7 @@ export function BookCard({ book }: { book: ShelfBook }) {
         <summary>
           Read opening<span className="visually-hidden"> of {book.title}</span>
         </summary>
-        <blockquote>{book.opening}</blockquote>
+        <blockquote className="reading-passage">{book.opening}</blockquote>
       </details>
     </Card>
   )
