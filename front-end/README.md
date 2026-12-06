@@ -26,6 +26,8 @@ Use `apiFetch`, `apiJson`, and `apiFormData` from `src/api/httpClient.ts` for ba
 
 Authentication methods are available from `src/api/auth.ts` as named functions or through `authService`. They use the documented `/auth` routes and return typed `NormalizedApiResponse` values; request and response data types are exported from the same module.
 
+`AuthProvider` is mounted around the app. Use `useAuth()` to read `user`, `accessToken`, `refreshToken`, `roles`, and `isAuthenticated`; call `setSession(loginResult.data)` after successful login or refresh, and `clearSession()` on sign-out. User name, email, and role claims are decoded from the access token when available. This session store is in memory, so a page reload starts signed out.
+
 ```ts
 import { apiFetch, apiFormData, apiJson, normalizeApiResponse } from './src/api/httpClient'
 import type { ApiCollection } from './src/api/types'

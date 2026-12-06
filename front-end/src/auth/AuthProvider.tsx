@@ -1,0 +1,119 @@
+import { createContext, useCallback, useContext, useMemo, useState } from 'react'
+import type { ReactNode } from 'react'
+import type { AuthTokens } from '../api/auth'
+
+export interface AuthenticatedUser {
+  userId: string
+  name?: string
+  email?: string
+}
+
+export interface AuthContextValue {
+  session: AuthTokens | null
+  user: AuthenticatedUser | null
+  accessToken: string | null
+  refreshToken: string | null
+  roles: readonly string[]
+  isAuthenticated: boolean
+  setSession: (session: AuthTokens) => void
+  clearSession: () => void
+}
+
+const AuthContext = createContext<AuthContextValue | undefined>(undefined)
+
+const roleClaimNames = new Set([
+  'role',
+  'roles',
+  'http://schemas.microsoft.com/ws/2008/06/identity/claims/role',
+])
+
+const nameClaimNames = [
+  'name',
+  'unique_name',
+  'preferred_username',
+  'http://schemas.xmlsoap.org/ws/2005/05/identity/claims/name',
+]
+
+const emailClaimNames = [
+  'email',
+  'emailaddress',
+  'http://schemas.xmlsoap.org/ws/2005/05/identity/claims/emailaddress',
+]
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+function decodeJwtClaims(accessToken: string): Record<string, unknown> {
+  const payload = accessToken.split('.')[1]
+  if (!payload) return {}
+
+  try {
+    const base64 = payload.replace(/-/g, '+').replace(/_/g, '/')
+    const padded = base64.padEnd(Math.ceil(base64.length / 4) * 4, '=')
+    const bytes = Uint8Array.from(atob(padded), (character) => character.charCodeAt(0))
+    const claims: unknown = JSON.parse(new TextDecoder().decode(bytes))
+    return isRecord(claims) ? claims : {}
+  } catch {
+    return {}
+  }
+}
+
+function findStringClaim(claims: Record<string, unknown>, names: readonly string[]): string | undefined {
+  const acceptedNames = new Set(names.map((name) => name.toLowerCase()))
+  const match = Object.entries(claims).find(([name, value]) =>
+    acceptedNames.has(name.toLowerCase()) && typeof value === 'string' && value.trim().length > 0,
+  )
+  const value = match?.[1]
+  return typeof value === 'string' ? value : undefined
+}
+
+function findRoles(claims: Record<string, unknown>): string[] {
+  return [...new Set(Object.entries(claims).flatMap(([name, value]) => {
+    if (!roleClaimNames.has(name.toLowerCase())) return []
+    return (Array.isArray(value) ? value : [value]).flatMap((role) =>
+      typeof role === 'string' && role.trim() ? [role.trim()] : [],
+    )
+  }))]
+}
+
+function readIdentity(session: AuthTokens): { user: AuthenticatedUser; roles: string[] } {
+  const claims = decodeJwtClaims(session.accessToken)
+  const name = findStringClaim(claims, nameClaimNames)
+  const email = findStringClaim(claims, emailClaimNames)
+
+  return {
+    user: {
+      userId: session.userId,
+      ...(name ? { name } : {}),
+      ...(email ? { email } : {}),
+    },
+    roles: findRoles(claims),
+  }
+}
+
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const [session, updateSession] = useState<AuthTokens | null>(null)
+  const setSession = useCallback((nextSession: AuthTokens) => updateSession(nextSession), [])
+  const clearSession = useCallback(() => updateSession(null), [])
+  const identity = useMemo(() => session ? readIdentity(session) : null, [session])
+
+  const value = useMemo<AuthContextValue>(() => ({
+    session,
+    user: identity?.user ?? null,
+    accessToken: session?.accessToken ?? null,
+    refreshToken: session?.refreshToken ?? null,
+    roles: identity?.roles ?? [],
+    isAuthenticated: Boolean(session?.accessToken),
+    setSession,
+    clearSession,
+  }), [session, identity, setSession, clearSession])
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
+}
+
+export function useAuth(): AuthContextValue {
+  const context = useContext(AuthContext)
+  if (!context) throw new Error('useAuth must be used within an AuthProvider.')
+  return context
+}
