@@ -134,6 +134,8 @@ function ContactForm({ save }: { save: (values: FormData) => void }) {
 
 A field shows errors after blur and updates as the user edits. Submitting checks all named fields and focuses the first invalid control. For custom or cross-field rules, pass a `validate(values)` function that returns messages keyed by field name. These messages take precedence over the browser's validation messages. A `type="reset"` button clears validation feedback. For controlled inputs, restore their values in `onReset`. The title preview on `/design-system` demonstrates both custom validation and reset.
 
+For API submissions, return the `Response` from `onValidSubmit` (or return a `NormalizedApiResponse`). `ValidatedForm` converts `400`/`E001` messages into field errors when the text or field key matches a control's `name` or label. Unmatched validation messages appear in a form-level alert. Editing a field clears that field's stale server error; other field errors remain until edited or resubmitted.
+
 ## Source layout
 
 | Path | Responsibility |
