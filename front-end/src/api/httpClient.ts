@@ -1,4 +1,5 @@
 import { apiUrl } from '../config/env'
+import { invalidateQueriesForMutation } from './queryInvalidation'
 import type { ApiResponse, NormalizedApiResponse } from './types'
 import { parseRetryAfterSeconds } from './retryAfter'
 
@@ -93,6 +94,21 @@ async function retryWithAccessToken(url: string, requestOptions: RequestInit, to
   return response
 }
 
+async function notifyMutationSuccess(response: Response, endpoint: string, method: string | undefined) {
+  const normalizedMethod = method?.toUpperCase() ?? 'GET'
+  if (!response.ok || ['GET', 'HEAD', 'OPTIONS'].includes(normalizedMethod)) return response
+
+  try {
+    const body: unknown = await response.clone().json()
+    if (isApiResponse(body) && !body.isSuccess) return response
+  } catch {
+    // Successful empty and non-JSON responses still represent completed writes.
+  }
+
+  invalidateQueriesForMutation(endpoint)
+  return response
+}
+
 /** Fetch a backend endpoint relative to the configured API base. */
 export async function apiFetch(endpoint: string, { query, accessToken, requiresAuth, ...options }: ApiRequestOptions = {}): Promise<Response> {
   const url = apiUrl(query ? appendQuery(endpoint, query) : endpoint)
@@ -107,12 +123,15 @@ export async function apiFetch(endpoint: string, { query, accessToken, requiresA
   const response = await fetch(url, requestOptions)
 
   // Surface rate limits as returned; never replay writes without an idempotency strategy.
-  if (!requiresAuth || accessToken !== undefined || response.status !== 401) return response
+  if (!requiresAuth || accessToken !== undefined || response.status !== 401) {
+    return notifyMutationSuccess(response, endpoint, requestOptions.method)
+  }
 
   // Another request may already have renewed the session while this request was in flight.
   const latestAccessToken = authProvider.getAccessToken()
   if (latestAccessToken && latestAccessToken !== token) {
-    return retryWithAccessToken(url, requestOptions, latestAccessToken)
+    const retriedResponse = await retryWithAccessToken(url, requestOptions, latestAccessToken)
+    return notifyMutationSuccess(retriedResponse, endpoint, requestOptions.method)
   }
 
   let renewedAccessToken: string | null
@@ -122,9 +141,10 @@ export async function apiFetch(endpoint: string, { query, accessToken, requiresA
     // A network or server error during renewal should not hide the original API response.
     return response
   }
-  if (!renewedAccessToken) return response
+  if (!renewedAccessToken) return notifyMutationSuccess(response, endpoint, requestOptions.method)
 
-  return retryWithAccessToken(url, requestOptions, renewedAccessToken)
+  const retriedResponse = await retryWithAccessToken(url, requestOptions, renewedAccessToken)
+  return notifyMutationSuccess(retriedResponse, endpoint, requestOptions.method)
 }
 
 /** Send a JSON body, using POST unless a method is supplied. */

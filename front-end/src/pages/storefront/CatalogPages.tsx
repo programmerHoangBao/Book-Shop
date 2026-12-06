@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router'
 import { apiFetch, normalizeApiResponse } from '../../api/httpClient'
+import { subscribeToQueryInvalidation } from '../../api/queryInvalidation'
 import type { ItemsResponse } from '../../api/types'
 import { AsyncState, Button } from '../../components/ui'
 import { CatalogBookCard } from '../../features/books/CatalogBookCard'
@@ -51,7 +52,13 @@ export function CatalogPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<unknown>(null)
   const [retryCount, setRetryCount] = useState(0)
+  const [refreshCount, setRefreshCount] = useState(0)
   const pageCache = useRef<CursorPageCache>({ pageSize: catalogPageSize, pages: [] })
+
+  useEffect(() => subscribeToQueryInvalidation('books', () => {
+    pageCache.current = { pageSize: pageCache.current.pageSize, pages: [] }
+    setRefreshCount((count) => count + 1)
+  }), [])
 
   useEffect(() => {
     if (invalidPageNumber || invalidPageSize) {
@@ -134,7 +141,7 @@ export function CatalogPage() {
 
     void loadPages()
     return () => controller.abort()
-  }, [invalidPageNumber, invalidPageSize, pageNumber, pageSize, retryCount, searchParams, setSearchParams])
+  }, [invalidPageNumber, invalidPageSize, pageNumber, pageSize, refreshCount, retryCount, searchParams, setSearchParams])
 
   function loadMore() {
     if (loading || error || !nextCursor) return
@@ -195,6 +202,9 @@ export function BookPage() {
   const [missing, setMissing] = useState(false)
   const [error, setError] = useState<unknown>(null)
   const [retryCount, setRetryCount] = useState(0)
+  const [refreshCount, setRefreshCount] = useState(0)
+
+  useEffect(() => subscribeToQueryInvalidation('books', () => setRefreshCount((count) => count + 1)), [])
 
   useEffect(() => {
     if (!bookId || localBook) return
@@ -226,7 +236,7 @@ export function BookPage() {
 
     void loadBook()
     return () => controller.abort()
-  }, [bookId, localBook, retryCount])
+  }, [bookId, localBook, refreshCount, retryCount])
 
   if (localBook) {
     return (
