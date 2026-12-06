@@ -21,7 +21,7 @@ const noAuthProvider: ApiAuthProvider = {
   onRefreshTokenExpired: () => undefined,
 }
 let authProvider = noAuthProvider
-let pendingTokenRefresh: Promise<string | null> | null = null
+let pendingTokenRefresh: { provider: ApiAuthProvider; promise: Promise<string | null> } | null = null
 
 /** Register the active session and its refresh behavior for protected requests. */
 export function registerApiAuthProvider(provider: ApiAuthProvider): () => void {
@@ -32,10 +32,13 @@ export function registerApiAuthProvider(provider: ApiAuthProvider): () => void {
 }
 
 function refreshAccessToken(): Promise<string | null> {
-  if (pendingTokenRefresh) return pendingTokenRefresh
-
   const provider = authProvider
-  pendingTokenRefresh = provider.refreshAccessToken()
+  if (pendingTokenRefresh?.provider === provider) return pendingTokenRefresh.promise
+
+  // Publish the in-flight promise before invoking provider code. This makes
+  // reentrant and simultaneous 401 handlers join the same refresh operation.
+  const promise = Promise.resolve()
+    .then(() => provider.refreshAccessToken())
     .then((result) => {
       if (result && 'expired' in result) {
         provider.onRefreshTokenExpired()
@@ -44,10 +47,11 @@ function refreshAccessToken(): Promise<string | null> {
       return result?.accessToken ?? null
     })
     .finally(() => {
-      pendingTokenRefresh = null
+      if (pendingTokenRefresh?.promise === promise) pendingTokenRefresh = null
     })
+  pendingTokenRefresh = { provider, promise }
 
-  return pendingTokenRefresh
+  return promise
 }
 
 function encodeQuery(query: QueryParams): string {
