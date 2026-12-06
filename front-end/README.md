@@ -25,10 +25,20 @@ Copy `.env.example` to `.env.local` inside `front-end/` for local settings. For 
 Use `apiFetch`, `apiJson`, and `apiFormData` from `src/api/httpClient.ts` for backend requests. Each accepts an endpoint relative to the configured API base and returns a native `Response`. Pass that response to `normalizeApiResponse` to parse its body and unwrap the common envelope when present.
 
 ```ts
+import { apiFetch, apiFormData, apiJson, normalizeApiResponse } from './src/api/httpClient'
+import type { ApiCollection } from './src/api/types'
+
+type Book = { id: string; name: string }
+
 const response = await apiFetch('books', { query: { cursor, pageSize: 10 }, signal })
-const result = await normalizeApiResponse(response)
+const result = await normalizeApiResponse<ApiCollection<Book>>(response)
 if (!result.isSuccess) throw new Error(result.message ?? `Catalog request failed (HTTP ${result.httpStatus})`)
-const { data } = result
+if (Array.isArray(result.data)) {
+  // Raw-array endpoint: result.data is Book[]
+} else {
+  // Paged endpoint: result.data.items and pagination metadata remain together.
+  const { items, currentPage, pageSize, totalItems, totalPages, nextCursor } = result.data
+}
 
 await apiJson(`books/${bookId}`, changes, { method: 'PUT' })
 
@@ -38,7 +48,7 @@ form.append('StoreId', storeId)
 await apiFormData('books/import/new', form)
 ```
 
-All three helpers accept fetch options and a `query` object or `URLSearchParams`. Array values produce repeated keys. Null and undefined values are skipped. Both body helpers default to POST. `apiJson` serializes the body as JSON. `apiFormData` lets the browser set the multipart content type and boundary. Pass `accessToken` in the options for a protected request; the helper adds `Authorization: Bearer <accessToken>` while preserving other headers. Requests without a token keep their existing authorization behavior. `normalizeApiResponse` uses the HTTP status for `httpStatus` and `isSuccess`; when a common envelope is present, it also requires the envelope's `isSuccess` flag. It handles `204` as successful with `data: null`, extracts the rate-limit message from a `429` `{ status, message }` body while retaining that body in `data`, and leaves `401`/`403` framework bodies raw. Direct image-upload objects and the raw `/WeatherForecast` array are preserved as `data` rather than treated as envelopes.
+All three helpers accept fetch options and a `query` object or `URLSearchParams`. Array values produce repeated keys. Null and undefined values are skipped. Both body helpers default to POST. `apiJson` serializes the body as JSON. `apiFormData` lets the browser set the multipart content type and boundary. Pass `accessToken` in the options for a protected request; the helper adds `Authorization: Bearer <accessToken>` while preserving other headers. Requests without a token keep their existing authorization behavior. `normalizeApiResponse` uses the HTTP status for `httpStatus` and `isSuccess`; when a common envelope is present, it also requires the envelope's `isSuccess` flag. It handles `204` as successful with `data: null`, extracts the rate-limit message from a `429` `{ status, message }` body while retaining that body in `data`, and leaves `401`/`403` framework bodies raw. Direct image-upload objects and the raw `/WeatherForecast` array are preserved as `data` rather than treated as envelopes. `ApiCollection<T>` represents either a raw `T[]` or an `ItemsResponse<T>` object. The normalizer keeps both shapes intact; `ItemsResponse` retains `items`, known pagination fields (`currentPage`, `pageSize`, `totalItems`, `totalPages`, `nextCursor`), and additional endpoint metadata.
 
 ```ts
 await apiFetch('protected/endpoint', { accessToken })

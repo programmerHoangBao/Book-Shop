@@ -109,11 +109,13 @@ export async function normalizeApiResponse<T = unknown>(response: Response): Pro
       responseCode: body.responseCode,
       message: body.message,
       httpStatus: response.status,
+      // Keep the entire endpoint payload so page cursors and other metadata remain available.
       data: body.data as T,
     }
   }
 
-  // Keep direct JSON objects (image uploads), raw arrays (WeatherForecast), and other bodies intact.
+  // Keep arrays distinct from `items` objects; do not flatten or discard pagination metadata.
+  // This also preserves direct JSON objects (image uploads) and raw arrays (WeatherForecast).
   return {
     isSuccess: response.ok,
     httpStatus: response.status,

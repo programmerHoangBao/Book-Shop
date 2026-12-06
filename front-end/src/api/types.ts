@@ -15,3 +15,17 @@ export interface NormalizedApiResponse<T = unknown> {
   httpStatus: number
   data: T
 }
+
+/** Object-shaped collection responses retain their paging and endpoint metadata. */
+export interface ItemsResponse<T> {
+  items: T[]
+  currentPage?: number
+  pageSize?: number
+  totalItems?: number
+  totalPages?: number
+  nextCursor?: string | null
+  [metadata: string]: unknown
+}
+
+/** Endpoints may return a raw array or an object containing `items` and metadata. */
+export type ApiCollection<T> = T[] | ItemsResponse<T>
