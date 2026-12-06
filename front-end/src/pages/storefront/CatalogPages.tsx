@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Link, useParams } from 'react-router'
+import { Link, useParams, useSearchParams } from 'react-router'
 import { apiFetch, normalizeApiResponse } from '../../api/httpClient'
 import type { ItemsResponse } from '../../api/types'
 import { AsyncState, Button } from '../../components/ui'
@@ -9,84 +9,164 @@ import { readingShelf } from '../../features/books/readingShelf'
 import { NotFoundPage } from '../ErrorPages'
 
 const catalogPageSize = 10
+const pageSizeOptions = [10, 20, 50]
+
+interface CursorPage {
+  items: PublicBook[]
+  nextCursor: string | null
+}
+
+interface CursorPageCache {
+  pageSize: number
+  pages: CursorPage[]
+}
+
+function readPositiveInteger(value: string | null, max?: number) {
+  if (value === null || !/^\d+$/.test(value)) return null
+  const parsed = Number(value)
+  return Number.isSafeInteger(parsed) && parsed > 0 && (max === undefined || parsed <= max) ? parsed : null
+}
+
+function flattenPages(pages: CursorPage[]) {
+  const ids = new Set<string>()
+  return pages.flatMap(({ items }) => items.filter((book) => {
+    if (ids.has(book.id)) return false
+    ids.add(book.id)
+    return true
+  }))
+}
 
 export function CatalogPage() {
+  const [searchParams, setSearchParams] = useSearchParams()
+  const pageNumberParam = searchParams.get('pageNumber')
+  const pageSizeParam = searchParams.get('pageSize')
+  const parsedPageNumber = readPositiveInteger(pageNumberParam)
+  const parsedPageSize = readPositiveInteger(pageSizeParam, 100)
+  const pageNumber = parsedPageNumber ?? 1
+  const pageSize = parsedPageSize ?? catalogPageSize
+  const invalidPageNumber = pageNumberParam !== null && parsedPageNumber === null
+  const invalidPageSize = pageSizeParam !== null && parsedPageSize === null
   const [books, setBooks] = useState<PublicBook[]>([])
   const [nextCursor, setNextCursor] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
-  const [initialError, setInitialError] = useState<unknown>(null)
-  const [loadingMore, setLoadingMore] = useState(false)
-  const [loadMoreError, setLoadMoreError] = useState<unknown>(null)
-  const activeRequest = useRef<AbortController | null>(null)
+  const [error, setError] = useState<unknown>(null)
+  const [retryCount, setRetryCount] = useState(0)
+  const pageCache = useRef<CursorPageCache>({ pageSize: catalogPageSize, pages: [] })
 
-  const loadPage = useCallback(async (cursor: string | null, append: boolean) => {
-    if (activeRequest.current) return
-
-    const controller = new AbortController()
-    activeRequest.current = controller
-    if (append) {
-      setLoadingMore(true)
-      setLoadMoreError(null)
-    } else {
-      setLoading(true)
-      setInitialError(null)
+  useEffect(() => {
+    if (invalidPageNumber || invalidPageSize) {
+      const normalizedParams = new URLSearchParams(searchParams)
+      if (invalidPageNumber) normalizedParams.delete('pageNumber')
+      if (invalidPageSize) normalizedParams.delete('pageSize')
+      setSearchParams(normalizedParams, { replace: true, preventScrollReset: true })
+      return
     }
 
-    try {
-      const response = await apiFetch('books', {
-        query: { cursor: cursor ?? undefined, pageSize: catalogPageSize },
-        signal: controller.signal,
-      })
-      const result = await normalizeApiResponse<ItemsResponse<PublicBook>>(response)
-      if (!result.isSuccess) throw result
-      if (!result.data || !Array.isArray(result.data.items)) {
-        throw 'The catalog response was invalid. Please try again.'
-      }
+    let cache = pageCache.current
+    if (cache.pageSize !== pageSize) {
+      cache = { pageSize, pages: [] }
+      pageCache.current = cache
+    }
 
-      const pageBooks = result.data.items
-      const receivedCursor = result.data.nextCursor
-      setBooks((current) => {
-        if (!append) return pageBooks
-        const existingIds = new Set(current.map((book) => book.id))
-        const newBooks = pageBooks.filter((book) => {
-          if (existingIds.has(book.id)) return false
-          existingIds.add(book.id)
-          return true
-        })
-        return [...current, ...newBooks]
-      })
-      setNextCursor(typeof receivedCursor === 'string' && receivedCursor.length > 0 ? receivedCursor : null)
-    } catch (error) {
-      if (controller.signal.aborted) return
-      if (append) setLoadMoreError(error)
-      else setInitialError(error)
-    } finally {
-      if (activeRequest.current === controller) {
-        activeRequest.current = null
+    const visiblePages = cache.pages.slice(0, pageNumber)
+    setBooks(flattenPages(visiblePages))
+    setNextCursor(visiblePages[visiblePages.length - 1]?.nextCursor ?? null)
+    setError(null)
+
+    const isAlreadyLoaded = cache.pages.length >= pageNumber
+    const isBeyondEnd = cache.pages.length > 0 && cache.pages[cache.pages.length - 1].nextCursor === null
+    if (isAlreadyLoaded || isBeyondEnd) {
+      setLoading(false)
+      if (isBeyondEnd && cache.pages.length < pageNumber) {
+        const normalizedParams = new URLSearchParams(searchParams)
+        if (cache.pages.length === 1) normalizedParams.delete('pageNumber')
+        else normalizedParams.set('pageNumber', String(cache.pages.length))
+        setSearchParams(normalizedParams, { replace: true, preventScrollReset: true })
+      }
+      return
+    }
+
+    const controller = new AbortController()
+    setLoading(true)
+
+    async function loadPages() {
+      try {
+        while (cache.pages.length < pageNumber) {
+          const cursor = cache.pages.length === 0 ? null : cache.pages[cache.pages.length - 1].nextCursor
+          if (cache.pages.length > 0 && !cursor) break
+
+          const response = await apiFetch('books', {
+            query: { cursor: cursor ?? undefined, pageSize },
+            signal: controller.signal,
+          })
+          const result = await normalizeApiResponse<ItemsResponse<PublicBook>>(response)
+          if (controller.signal.aborted) return
+          if (!result.isSuccess) throw result
+          if (!result.data || !Array.isArray(result.data.items)) {
+            throw 'The catalog response was invalid. Please try again.'
+          }
+
+          const receivedCursor = result.data.nextCursor
+          cache.pages.push({
+            items: result.data.items,
+            nextCursor: typeof receivedCursor === 'string' && receivedCursor.length > 0 ? receivedCursor : null,
+          })
+          const currentPages = cache.pages.slice(0, pageNumber)
+          setBooks(flattenPages(currentPages))
+          setNextCursor(currentPages[currentPages.length - 1]?.nextCursor ?? null)
+        }
+
+        if (controller.signal.aborted) return
+        setLoading(false)
+        if (cache.pages.length > 0 && cache.pages.length < pageNumber) {
+          const normalizedParams = new URLSearchParams(searchParams)
+          if (cache.pages.length === 1) normalizedParams.delete('pageNumber')
+          else normalizedParams.set('pageNumber', String(cache.pages.length))
+          setSearchParams(normalizedParams, { replace: true, preventScrollReset: true })
+        }
+      } catch (requestError) {
         if (!controller.signal.aborted) {
-          if (append) setLoadingMore(false)
-          else setLoading(false)
+          setError(requestError)
+          setLoading(false)
         }
       }
     }
-  }, [])
 
-  useEffect(() => {
-    void loadPage(null, false)
-    return () => {
-      activeRequest.current?.abort()
-      activeRequest.current = null
-    }
-  }, [loadPage])
+    void loadPages()
+    return () => controller.abort()
+  }, [invalidPageNumber, invalidPageSize, pageNumber, pageSize, retryCount, searchParams, setSearchParams])
+
+  function loadMore() {
+    if (loading || error || !nextCursor) return
+    const nextParams = new URLSearchParams(searchParams)
+    nextParams.set('pageNumber', String(pageNumber + 1))
+    setSearchParams(nextParams, { preventScrollReset: true })
+  }
+
+  function changePageSize(value: number) {
+    const nextParams = new URLSearchParams(searchParams)
+    if (value === catalogPageSize) nextParams.delete('pageSize')
+    else nextParams.set('pageSize', String(value))
+    nextParams.delete('pageNumber')
+    setSearchParams(nextParams, { preventScrollReset: true })
+  }
 
   return (
     <>
       <h1>Catalog</h1>
       <p className="introduction">Browse the books available in our catalog.</p>
-      {loading
+      <div className="catalog-controls">
+        <label htmlFor="catalog-page-size">Books per batch</label>
+        <select id="catalog-page-size" value={pageSize} onChange={(event) => changePageSize(Number(event.target.value))}>
+          {[...new Set([...pageSizeOptions, pageSize])].sort((left, right) => left - right).map((size) => (
+            <option key={size} value={size}>{size}</option>
+          ))}
+        </select>
+      </div>
+      {loading && books.length === 0
         ? <AsyncState status="loading" label="Loading books…" />
-        : initialError
-          ? <AsyncState status="error" error={initialError} onRetry={() => loadPage(null, false)} retryLabel="Reload catalog" />
+        : error && books.length === 0
+          ? <AsyncState status="error" error={error} onRetry={() => setRetryCount((count) => count + 1)} retryLabel="Reload catalog" />
           : <>
               {books.length === 0
                 ? <AsyncState status="empty" title="No books available" message="There are no books to show right now." />
@@ -95,12 +175,12 @@ export function CatalogPage() {
                       <li key={book.id}><CatalogBookCard book={book} /></li>
                     ))}
                   </ul>}
-              {loadingMore
+              {loading
                 ? <AsyncState status="loading" label="Loading more books…" />
-                : loadMoreError && nextCursor
-                  ? <AsyncState status="error" error={loadMoreError} onRetry={() => loadPage(nextCursor, true)} retryLabel="Load more books" />
+                : error
+                  ? <AsyncState status="error" error={error} onRetry={() => setRetryCount((count) => count + 1)} retryLabel="Load more books" />
                   : nextCursor
-                    ? <div className="catalog-load-more"><Button variant="secondary" onClick={() => loadPage(nextCursor, true)}>Load more books</Button></div>
+                    ? <div className="catalog-load-more"><Button variant="secondary" onClick={loadMore}>Load more books</Button></div>
                     : books.length > 0 && <p className="catalog-end" role="status">You’ve reached the end of the catalog.</p>}
             </>}
     </>

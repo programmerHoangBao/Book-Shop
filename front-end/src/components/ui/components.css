@@ -146,6 +146,8 @@
 .ui-table thead { background: var(--color-selected); }
 
 .catalog-load-more { display: flex; justify-content: center; margin-block: var(--space-5); }
+.catalog-controls { display: flex; align-items: center; gap: var(--space-2); margin-block: var(--space-4); }
+.catalog-controls select { min-height: var(--control-height); padding: var(--space-2) var(--space-3); border: 1px solid var(--color-control-border); border-radius: var(--radius-control); background: var(--color-surface); color: var(--color-text); font: inherit; }
 .catalog-end { margin-block: var(--space-5); color: var(--color-muted); text-align: center; }
 .book-detail-cover { display: block; max-width: min(18rem, 100%); max-height: 30rem; object-fit: contain; margin-block: var(--space-5); }
 
