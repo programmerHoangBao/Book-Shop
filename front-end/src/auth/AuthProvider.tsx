@@ -94,6 +94,7 @@ function readIdentity(session: AuthTokens): { user: AuthenticatedUser; roles: st
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
+  // The backend returns tokens in JSON and defines no cookie contract; keep the session in memory.
   const [session, updateSession] = useState<AuthTokens | null>(null)
   const accessTokenRef = useRef<string | null>(null)
   useEffect(() => registerApiAccessTokenProvider(() => accessTokenRef.current), [])

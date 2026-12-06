@@ -50,7 +50,11 @@ export function apiFetch(endpoint: string, { query, accessToken, requiresAuth, .
   const headers = new Headers(options.headers)
   const token = accessToken ?? (requiresAuth ? accessTokenProvider() : undefined)
   if (token) headers.set('Authorization', `Bearer ${token}`)
-  return fetch(apiUrl(query ? appendQuery(endpoint, query) : endpoint), { ...options, headers })
+  return fetch(apiUrl(query ? appendQuery(endpoint, query) : endpoint), {
+    ...options,
+    credentials: options.credentials ?? 'omit',
+    headers,
+  })
 }
 
 /** Send a JSON body, using POST unless a method is supplied. */

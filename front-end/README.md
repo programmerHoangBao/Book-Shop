@@ -26,7 +26,13 @@ Use `apiFetch`, `apiJson`, and `apiFormData` from `src/api/httpClient.ts` for ba
 
 Authentication methods are available from `src/api/auth.ts` as named functions or through `authService`. They use the documented `/auth` routes and return typed `NormalizedApiResponse` values; request and response data types are exported from the same module.
 
-`AuthProvider` is mounted around the app. Use `useAuth()` to read `user`, `accessToken`, `refreshToken`, `roles`, and `isAuthenticated`; call `setSession(loginResult.data)` after successful login or refresh, and `clearSession()` on sign-out. User name, email, and role claims are decoded from the access token when available. This session store is in memory, so a page reload starts signed out.
+`AuthProvider` is mounted around the app. Use `useAuth()` to read `user`, `accessToken`, `refreshToken`, `roles`, and `isAuthenticated`; call `setSession(loginResult.data)` after successful login or refresh, and `clearSession()` on sign-out. User name, email, and role claims are decoded from the access token when available.
+
+### Token storage
+
+The backend contract returns access and refresh tokens in JSON and accepts the refresh token in the refresh/logout request body. It requires access tokens as bearer headers for protected routes, but does not specify issuing browser cookies. The frontend therefore keeps both tokens only in `AuthProvider` memory. It does not write tokens to `localStorage`, `sessionStorage`, IndexedDB, or cookies, and API requests default to `credentials: 'omit'`. Protected requests send only the access token in `Authorization: Bearer <accessToken>`; refresh and logout send the refresh token in their documented JSON body. After a refresh, replace the in-memory session with both returned tokens; after logout, clear it. A page reload starts signed out.
+
+This keeps tokens out of persistent browser storage, but memory-only storage does not protect them from scripts already running in the page. Persistent sign-in would require a backend-defined server-managed cookie contract, including issuance, rotation, logout, and CSRF behavior; the frontend should not invent that contract or persist the refresh token in JavaScript-accessible storage.
 
 ```ts
 import { apiFetch, apiFormData, apiJson, normalizeApiResponse } from './src/api/httpClient'
