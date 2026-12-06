@@ -87,7 +87,7 @@ React Router handles browser history and direct links. The production server ser
 | --- | --- |
 | Public | `/`, `/catalog`, `/books/:bookId`, `/login`, `/register` |
 | Customer | `/account`, with `profile`, `addresses`, `orders`, and `returns` |
-| Manager, Employee | `/staff`, with `orders`, `inventory`, `returns`, and `reports` |
+| Admin, Manager, Employee | `/staff`, with `orders`, `inventory`, `returns`, and `reports` |
 | Admin | `/admin`, with `catalog`, `categories`, `stores`, `users`, and `promotions` |
 
 The catalog and book details use the starter reading shelf. Sign-in, registration, and the account and operations pages are navigable placeholders. Account, staff, and admin routes require a matching role claim; visitors without a session are sent to sign-in, and signed-in users without the required role see an access-denied page. The navigation only shows sections available to the signed-in user's roles. These client-side guards improve navigation and user experience; the backend must still enforce authorization on API endpoints.

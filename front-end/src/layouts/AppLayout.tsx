@@ -8,7 +8,7 @@ import './AppLayout.css'
 
 const roleNavigation: { to: string; label: string; allowedRoles: readonly AppRole[] }[] = [
   { to: '/account', label: 'My account', allowedRoles: ['Customer'] },
-  { to: '/staff', label: 'Staff', allowedRoles: ['Manager', 'Employee'] },
+  { to: '/staff', label: 'Staff', allowedRoles: ['Admin', 'Manager', 'Employee'] },
   { to: '/admin', label: 'Admin', allowedRoles: ['Admin'] },
 ]
 

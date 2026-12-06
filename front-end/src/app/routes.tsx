@@ -28,7 +28,7 @@ const sections: RouteSection[] = [
     ],
   },
   {
-    path: 'staff', label: 'Staff workspace', allowedRoles: ['Manager', 'Employee'],
+    path: 'staff', label: 'Staff workspace', allowedRoles: ['Admin', 'Manager', 'Employee'],
     pages: [
       { path: 'orders', label: 'Manage orders' },
       { path: 'inventory', label: 'Store inventory' },
