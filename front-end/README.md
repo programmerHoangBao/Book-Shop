@@ -44,18 +44,18 @@ if (Array.isArray(result.data)) {
   const { items, currentPage, pageSize, totalItems, totalPages, nextCursor } = result.data
 }
 
-await apiJson(`books/${bookId}`, changes, { method: 'PUT' })
+await apiJson(`books/${bookId}`, changes, { method: 'PUT', requiresAuth: true })
 
 const form = new FormData()
 form.append('File', file)
 form.append('StoreId', storeId)
-await apiFormData('books/import/new', form)
+await apiFormData('books/import/new', form, { requiresAuth: true })
 ```
 
-All three helpers accept fetch options and a `query` object or `URLSearchParams`. Array values produce repeated keys. Null and undefined values are skipped. Both body helpers default to POST. `apiJson` serializes the body as JSON. `apiFormData` lets the browser set the multipart content type and boundary. Pass `accessToken` in the options for a protected request; the helper adds `Authorization: Bearer <accessToken>` while preserving other headers. Requests without a token keep their existing authorization behavior. `normalizeApiResponse` uses the HTTP status for `httpStatus` and `isSuccess`; when a common envelope is present, it also requires the envelope's `isSuccess` flag. It handles `204` as successful with `data: null`, extracts the rate-limit message from a `429` `{ status, message }` body while retaining that body in `data`, and leaves `401`/`403` framework bodies raw. Direct image-upload objects and the raw `/WeatherForecast` array are preserved as `data` rather than treated as envelopes. `ApiCollection<T>` represents either a raw `T[]` or an `ItemsResponse<T>` object. The normalizer keeps both shapes intact; `ItemsResponse` retains `items`, known pagination fields (`currentPage`, `pageSize`, `totalItems`, `totalPages`, `nextCursor`), and additional endpoint metadata.
+All three helpers accept fetch options and a `query` object or `URLSearchParams`. Array values produce repeated keys. Null and undefined values are skipped. Both body helpers default to POST. `apiJson` serializes the body as JSON. `apiFormData` lets the browser set the multipart content type and boundary. Mark protected requests with `requiresAuth: true`; the shared client reads the current `AuthProvider` access token and sends `Authorization: Bearer <accessToken>`. Passing `accessToken` directly remains available for explicit overrides. Requests without either option keep their existing authorization behavior. `normalizeApiResponse` uses the HTTP status for `httpStatus` and `isSuccess`; when a common envelope is present, it also requires the envelope's `isSuccess` flag. It handles `204` as successful with `data: null`, extracts the rate-limit message from a `429` `{ status, message }` body while retaining that body in `data`, and leaves `401`/`403` framework bodies raw. Direct image-upload objects and the raw `/WeatherForecast` array are preserved as `data` rather than treated as envelopes. `ApiCollection<T>` represents either a raw `T[]` or an `ItemsResponse<T>` object. The normalizer keeps both shapes intact; `ItemsResponse` retains `items`, known pagination fields (`currentPage`, `pageSize`, `totalItems`, `totalPages`, `nextCursor`), and additional endpoint metadata.
 
 ```ts
-await apiFetch('protected/endpoint', { accessToken })
+await apiFetch('protected/endpoint', { requiresAuth: true })
 ```
 
 `src/config/env.ts` also exports `googleClientId`, which is `undefined` when omitted. The browser can read both settings. Keep OAuth client secrets and backend credentials on the server.

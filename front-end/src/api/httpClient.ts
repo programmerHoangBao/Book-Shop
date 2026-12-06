@@ -3,8 +3,20 @@ import type { ApiResponse, NormalizedApiResponse } from './types'
 
 type QueryValue = string | number | boolean | null | undefined
 export type QueryParams = URLSearchParams | Readonly<Record<string, QueryValue | readonly QueryValue[]>>
-export type ApiRequestOptions = RequestInit & { query?: QueryParams; accessToken?: string }
+export type ApiRequestOptions = RequestInit & { query?: QueryParams; accessToken?: string; requiresAuth?: boolean }
 type BodyOptions = Omit<ApiRequestOptions, 'body'>
+
+export type ApiAccessTokenProvider = () => string | null | undefined
+const noAccessToken: ApiAccessTokenProvider = () => undefined
+let accessTokenProvider: ApiAccessTokenProvider = noAccessToken
+
+/** Register the active session's token source for requests marked `requiresAuth`. */
+export function registerApiAccessTokenProvider(provider: ApiAccessTokenProvider): () => void {
+  accessTokenProvider = provider
+  return () => {
+    if (accessTokenProvider === provider) accessTokenProvider = noAccessToken
+  }
+}
 
 function encodeQuery(query: QueryParams): string {
   if (query instanceof URLSearchParams) return query.toString()
@@ -34,9 +46,10 @@ function appendQuery(endpoint: string, query: QueryParams): string {
 }
 
 /** Fetch a backend endpoint relative to the configured API base. */
-export function apiFetch(endpoint: string, { query, accessToken, ...options }: ApiRequestOptions = {}): Promise<Response> {
+export function apiFetch(endpoint: string, { query, accessToken, requiresAuth, ...options }: ApiRequestOptions = {}): Promise<Response> {
   const headers = new Headers(options.headers)
-  if (accessToken) headers.set('Authorization', `Bearer ${accessToken}`)
+  const token = accessToken ?? (requiresAuth ? accessTokenProvider() : undefined)
+  if (token) headers.set('Authorization', `Bearer ${token}`)
   return fetch(apiUrl(query ? appendQuery(endpoint, query) : endpoint), { ...options, headers })
 }
 

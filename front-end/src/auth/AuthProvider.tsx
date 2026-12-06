@@ -1,6 +1,7 @@
-import { createContext, useCallback, useContext, useMemo, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import type { AuthTokens } from '../api/auth'
+import { registerApiAccessTokenProvider } from '../api/httpClient'
 
 export interface AuthenticatedUser {
   userId: string
@@ -94,8 +95,17 @@ function readIdentity(session: AuthTokens): { user: AuthenticatedUser; roles: st
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, updateSession] = useState<AuthTokens | null>(null)
-  const setSession = useCallback((nextSession: AuthTokens) => updateSession(nextSession), [])
-  const clearSession = useCallback(() => updateSession(null), [])
+  const accessTokenRef = useRef<string | null>(null)
+  useEffect(() => registerApiAccessTokenProvider(() => accessTokenRef.current), [])
+
+  const setSession = useCallback((nextSession: AuthTokens) => {
+    accessTokenRef.current = nextSession.accessToken
+    updateSession(nextSession)
+  }, [])
+  const clearSession = useCallback(() => {
+    accessTokenRef.current = null
+    updateSession(null)
+  }, [])
   const identity = useMemo(() => session ? readIdentity(session) : null, [session])
 
   const value = useMemo<AuthContextValue>(() => ({
