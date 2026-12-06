@@ -1,4 +1,4 @@
-export type ApiErrorCategory = 'business' | 'network' | 'server' | 'unknown'
+export type ApiErrorCategory = 'unauthenticated' | 'forbidden' | 'business' | 'network' | 'server' | 'unknown'
 
 export interface MappedApiError {
   category: ApiErrorCategory
@@ -92,17 +92,29 @@ export function mapApiError(error: unknown): MappedApiError {
     }
   }
 
+  if (httpStatus === 401) {
+    return {
+      category: 'unauthenticated',
+      message: sanitizeApiMessage(details.message) ?? 'Sign in to continue.',
+      httpStatus,
+      responseCode,
+    }
+  }
+
+  if (httpStatus === 403) {
+    return {
+      category: 'forbidden',
+      message: sanitizeApiMessage(details.message) ?? 'You do not have permission to do that.',
+      httpStatus,
+      responseCode,
+    }
+  }
+
   if ((httpStatus !== undefined && httpStatus >= 400 && httpStatus < 500) || responseCode?.startsWith('E')) {
-    const fallback = httpStatus === 401
-      ? 'Sign in to continue.'
-      : httpStatus === 403
-        ? 'You do not have permission to do that.'
-        : httpStatus === 429
-          ? 'Too many requests. Please try again later.'
-          : 'The request could not be completed.'
     return {
       category: 'business',
-      message: sanitizeApiMessage(details.message) ?? fallback,
+      message: sanitizeApiMessage(details.message)
+        ?? (httpStatus === 429 ? 'Too many requests. Please try again later.' : 'The request could not be completed.'),
       httpStatus,
       responseCode,
     }

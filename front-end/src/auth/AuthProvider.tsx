@@ -20,6 +20,7 @@ export interface AuthContextValue {
   isAuthenticated: boolean
   setSession: (session: AuthTokens) => void
   clearSession: () => void
+  logout: () => Promise<void>
 }
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined)
@@ -109,23 +110,39 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     sessionRef.current = null
     updateSession(null)
   }, [])
+  const logout = useCallback(async () => {
+    const refreshToken = sessionRef.current?.refreshToken
+    clearSession()
+    navigate('/login', { replace: true })
+
+    if (!refreshToken) return
+    try {
+      await authService.logout({ refreshToken })
+    } catch {
+      // Local sign-out must still complete when the server cannot be reached.
+    }
+  }, [clearSession, navigate])
 
   useEffect(() => registerApiAuthProvider({
     getAccessToken: () => sessionRef.current?.accessToken,
     refreshAccessToken: async () => {
-      const refreshToken = sessionRef.current?.refreshToken
+      const activeSession = sessionRef.current
+      const refreshToken = activeSession?.refreshToken
       if (!refreshToken) return { expired: true }
 
       const result = await authService.refreshToken({ refreshToken })
+      // A logout or account switch may have happened while renewal was in flight.
+      if (sessionRef.current !== activeSession) return null
+
       if (result.isSuccess && result.data?.accessToken && result.data?.refreshToken) {
         setSession(result.data)
         return { accessToken: result.data.accessToken }
       }
 
-      if (result.httpStatus === 403 || result.responseCode === 'E009') return { expired: true }
+      if (result.httpStatus === 401) return { expired: true }
       return null
     },
-    onRefreshTokenExpired: () => {
+    onSessionInvalid: () => {
       clearSession()
       navigate('/login', { replace: true, state: { reason: 'session-expired' } })
     },
@@ -142,7 +159,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     isAuthenticated: Boolean(session?.accessToken),
     setSession,
     clearSession,
-  }), [session, identity, setSession, clearSession])
+    logout,
+  }), [session, identity, setSession, clearSession, logout])
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }

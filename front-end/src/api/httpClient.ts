@@ -12,13 +12,13 @@ export type ApiTokenRefreshResult = { accessToken: string } | { expired: true } 
 export interface ApiAuthProvider {
   getAccessToken: ApiAccessTokenProvider
   refreshAccessToken: () => Promise<ApiTokenRefreshResult>
-  onRefreshTokenExpired: () => void
+  onSessionInvalid: () => void
 }
 
 const noAuthProvider: ApiAuthProvider = {
   getAccessToken: () => undefined,
   refreshAccessToken: async () => null,
-  onRefreshTokenExpired: () => undefined,
+  onSessionInvalid: () => undefined,
 }
 let authProvider = noAuthProvider
 let pendingTokenRefresh: { provider: ApiAuthProvider; promise: Promise<string | null> } | null = null
@@ -41,7 +41,7 @@ function refreshAccessToken(): Promise<string | null> {
     .then(() => provider.refreshAccessToken())
     .then((result) => {
       if (result && 'expired' in result) {
-        provider.onRefreshTokenExpired()
+        provider.onSessionInvalid()
         return null
       }
       return result?.accessToken ?? null
@@ -81,6 +81,17 @@ function appendQuery(endpoint: string, query: QueryParams): string {
   return path + separator + encoded + endpoint.slice(end)
 }
 
+async function retryWithAccessToken(url: string, requestOptions: RequestInit, token: string): Promise<Response> {
+  const retryHeaders = new Headers(requestOptions.headers)
+  retryHeaders.set('Authorization', `Bearer ${token}`)
+  const response = await fetch(url, { ...requestOptions, headers: retryHeaders })
+
+  if (response.status === 401 && authProvider.getAccessToken() === token) {
+    authProvider.onSessionInvalid()
+  }
+  return response
+}
+
 /** Fetch a backend endpoint relative to the configured API base. */
 export async function apiFetch(endpoint: string, { query, accessToken, requiresAuth, ...options }: ApiRequestOptions = {}): Promise<Response> {
   const url = apiUrl(query ? appendQuery(endpoint, query) : endpoint)
@@ -99,9 +110,7 @@ export async function apiFetch(endpoint: string, { query, accessToken, requiresA
   // Another request may already have renewed the session while this request was in flight.
   const latestAccessToken = authProvider.getAccessToken()
   if (latestAccessToken && latestAccessToken !== token) {
-    const retryHeaders = new Headers(requestOptions.headers)
-    retryHeaders.set('Authorization', `Bearer ${latestAccessToken}`)
-    return fetch(url, { ...requestOptions, headers: retryHeaders })
+    return retryWithAccessToken(url, requestOptions, latestAccessToken)
   }
 
   let renewedAccessToken: string | null
@@ -113,9 +122,7 @@ export async function apiFetch(endpoint: string, { query, accessToken, requiresA
   }
   if (!renewedAccessToken) return response
 
-  const retryHeaders = new Headers(requestOptions.headers)
-  retryHeaders.set('Authorization', `Bearer ${renewedAccessToken}`)
-  return fetch(url, { ...requestOptions, headers: retryHeaders })
+  return retryWithAccessToken(url, requestOptions, renewedAccessToken)
 }
 
 /** Send a JSON body, using POST unless a method is supplied. */
@@ -176,8 +183,13 @@ export async function normalizeApiResponse<T = unknown>(response: Response): Pro
     }
   }
 
-  if (response.status === 401 || (response.status === 403 && !isApiResponse(body))) {
-    // Authentication middleware bodies are framework-generated or empty, so preserve them raw.
+  if (response.status === 401) {
+    // Preserve the unauthenticated middleware response for callers.
+    return { isSuccess: false, httpStatus: response.status, data: body as T }
+  }
+
+  if (response.status === 403 && !isApiResponse(body)) {
+    // A forbidden framework response is not evidence that the session is invalid.
     return { isSuccess: false, httpStatus: response.status, data: body as T }
   }
 
