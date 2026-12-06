@@ -65,8 +65,19 @@ function isApiResponse(value: unknown): value is ApiResponse<unknown> {
     && 'data' in candidate
 }
 
+function isRateLimitResponse(value: unknown): value is { status: number; message: string } {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return false
+
+  const candidate = value as Record<string, unknown>
+  return candidate.status === 429 && typeof candidate.message === 'string'
+}
+
 /** Parse a response and unwrap the common envelope when the body has that shape. */
 export async function normalizeApiResponse<T = unknown>(response: Response): Promise<NormalizedApiResponse<T>> {
+  if (response.status === 204) {
+    return { isSuccess: true, httpStatus: 204, data: null as T }
+  }
+
   const text = await response.text()
   let body: unknown = null
 
@@ -76,6 +87,20 @@ export async function normalizeApiResponse<T = unknown>(response: Response): Pro
     } catch {
       body = text
     }
+  }
+
+  if (response.status === 429) {
+    return {
+      isSuccess: false,
+      ...(isRateLimitResponse(body) ? { message: body.message } : {}),
+      httpStatus: response.status,
+      data: body as T,
+    }
+  }
+
+  if (response.status === 401 || response.status === 403) {
+    // Authentication middleware bodies are framework-generated or empty, so preserve them raw.
+    return { isSuccess: false, httpStatus: response.status, data: body as T }
   }
 
   if (isApiResponse(body)) {
@@ -88,6 +113,7 @@ export async function normalizeApiResponse<T = unknown>(response: Response): Pro
     }
   }
 
+  // Keep direct JSON objects (image uploads), raw arrays (WeatherForecast), and other bodies intact.
   return {
     isSuccess: response.ok,
     httpStatus: response.status,
