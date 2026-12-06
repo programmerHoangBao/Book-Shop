@@ -1,4 +1,5 @@
 import type { NormalizedApiResponse } from './types'
+import { sanitizeApiMessage } from './errors'
 
 export interface FormFieldReference {
   name: string
@@ -68,30 +69,39 @@ export function mapApiValidationErrors(
 ): ApiFormErrors {
   if (response.isSuccess) return { fieldErrors: {} }
   if (response.httpStatus !== 400 || response.responseCode !== 'E001') {
-    return { fieldErrors: {}, formMessage: response.message }
+    return { fieldErrors: {}, formMessage: sanitizeApiMessage(response.message) }
   }
 
   const fieldErrors = Object.create(null) as Partial<Record<string, string>>
   const formMessages: string[] = []
   const issues = collectIssues(response.data)
+  let omittedUnsafeMessage = false
 
   for (const issue of issues) {
-    const field = findField(issue, fields)
+    const message = sanitizeApiMessage(issue.message)
+    if (!message) {
+      omittedUnsafeMessage = true
+      continue
+    }
+
+    const safeIssue = { ...issue, message }
+    const field = findField(safeIssue, fields)
     if (field) {
       fieldErrors[field.name] = fieldErrors[field.name]
-        ? `${fieldErrors[field.name]} ${issue.message}`
-        : issue.message
+        ? `${fieldErrors[field.name]} ${message}`
+        : message
     } else {
-      formMessages.push(issue.message)
+      formMessages.push(message)
     }
   }
 
+  const fallbackMessage = sanitizeApiMessage(response.message) ?? 'Please review the form and try again.'
   return {
     fieldErrors,
     formMessage: formMessages.length
       ? formMessages.join(' ')
-      : issues.length === 0
-        ? response.message
+      : issues.length === 0 || omittedUnsafeMessage
+        ? fallbackMessage
         : undefined,
   }
 }

@@ -14,8 +14,27 @@ interface ErrorDetails {
   name?: string
 }
 
+const internalDetailPatterns = [
+  /(?:^|\r?\n)\s*at\s+/i,
+  /(?:^|\s)at\s+[\w.$<>/\\-]+\s*\([^)]*:\d+:\d+\)/i,
+  /\b(?:stack trace|inner exception|[\w.]*exception|system\.[\w.]+|microsoft\.[\w.]+|sql|sequence contains no elements)\b/i,
+  /object reference not set to an instance of an object/i,
+  /\b[A-Z]:\\[^\s]+/i,
+  /(?:^|\s)\/(?:[^/\s]+\/)+[^/\s]+:\d+(?::\d+)?/i,
+  /\b(?:SELECT|INSERT|UPDATE|DELETE)\b[\s\S]*\b(?:FROM|INTO|WHERE)\b/i,
+]
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null
+}
+
+/** Return only concise, user-facing text; omit stack traces and internal diagnostics. */
+export function sanitizeApiMessage(message: string | undefined): string | undefined {
+  const safeMessage = message?.trim()
+  if (!safeMessage || safeMessage.length > 240 || /[\r\n]/.test(safeMessage)) return undefined
+  if (safeMessage.startsWith('{') || safeMessage.startsWith('[')) return undefined
+  if (internalDetailPatterns.some((pattern) => pattern.test(safeMessage))) return undefined
+  return safeMessage
 }
 
 function getDetails(error: unknown): ErrorDetails {
@@ -27,11 +46,12 @@ function getDetails(error: unknown): ErrorDetails {
 
   const response = isRecord(error.response) ? error.response : undefined
   const responseData = response && isRecord(response.data) ? response.data : undefined
+  const isNormalizedResponse = typeof error.httpStatus === 'number' && typeof error.isSuccess === 'boolean'
   const httpStatus = [error.httpStatus, error.status, response?.status]
     .find((value): value is number => typeof value === 'number')
   const responseCode = [error.responseCode, responseData?.responseCode]
     .find((value): value is string => typeof value === 'string')
-  const message = [error.message, responseData?.message]
+  const message = [isNormalizedResponse ? error.message : undefined, responseData?.message, error instanceof Error ? undefined : error.message]
     .find((value): value is string => typeof value === 'string' && value.length > 0)
 
   return {
@@ -82,7 +102,7 @@ export function mapApiError(error: unknown): MappedApiError {
           : 'The request could not be completed.'
     return {
       category: 'business',
-      message: details.message ?? fallback,
+      message: sanitizeApiMessage(details.message) ?? fallback,
       httpStatus,
       responseCode,
     }
