@@ -1,5 +1,6 @@
 import { apiUrl } from '../config/env'
 import type { ApiResponse, NormalizedApiResponse } from './types'
+import { parseRetryAfterSeconds } from './retryAfter'
 
 type QueryValue = string | number | boolean | null | undefined
 export type QueryParams = URLSearchParams | Readonly<Record<string, QueryValue | readonly QueryValue[]>>
@@ -105,6 +106,7 @@ export async function apiFetch(endpoint: string, { query, accessToken, requiresA
   }
   const response = await fetch(url, requestOptions)
 
+  // Surface rate limits as returned; never replay writes without an idempotency strategy.
   if (!requiresAuth || accessToken !== undefined || response.status !== 401) return response
 
   // Another request may already have renewed the session while this request was in flight.
@@ -175,10 +177,12 @@ export async function normalizeApiResponse<T = unknown>(response: Response): Pro
   }
 
   if (response.status === 429) {
+    const retryAfterSeconds = parseRetryAfterSeconds(response.headers.get('Retry-After'))
     return {
       isSuccess: false,
-      ...(isRateLimitResponse(body) ? { message: body.message } : {}),
+      message: isRateLimitResponse(body) ? body.message : 'Too many requests. Please try again later.',
       httpStatus: response.status,
+      ...(retryAfterSeconds === undefined ? {} : { retryAfterSeconds }),
       data: body as T,
     }
   }

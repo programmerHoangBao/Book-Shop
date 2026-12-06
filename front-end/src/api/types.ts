@@ -13,6 +13,7 @@ export interface NormalizedApiResponse<T = unknown> {
   responseCode?: string
   message?: string
   httpStatus: number
+  retryAfterSeconds?: number
   data: T
 }
 

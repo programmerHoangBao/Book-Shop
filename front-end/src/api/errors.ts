@@ -1,15 +1,19 @@
-export type ApiErrorCategory = 'unauthenticated' | 'forbidden' | 'business' | 'network' | 'server' | 'unknown'
+import { parseRetryAfterSeconds } from './retryAfter'
+
+export type ApiErrorCategory = 'unauthenticated' | 'forbidden' | 'rate_limited' | 'business' | 'network' | 'server' | 'unknown'
 
 export interface MappedApiError {
   category: ApiErrorCategory
   message: string
   httpStatus?: number
   responseCode?: string
+  retryAfterSeconds?: number
 }
 
 interface ErrorDetails {
   httpStatus?: number
   responseCode?: string
+  retryAfterSeconds?: number
   message?: string
   name?: string
 }
@@ -39,7 +43,10 @@ export function sanitizeApiMessage(message: string | undefined): string | undefi
 
 function getDetails(error: unknown): ErrorDetails {
   if (typeof Response !== 'undefined' && error instanceof Response) {
-    return { httpStatus: error.status }
+    return {
+      httpStatus: error.status,
+      retryAfterSeconds: parseRetryAfterSeconds(error.headers.get('Retry-After')),
+    }
   }
 
   if (!isRecord(error)) return {}
@@ -53,13 +60,45 @@ function getDetails(error: unknown): ErrorDetails {
     .find((value): value is string => typeof value === 'string')
   const message = [isNormalizedResponse ? error.message : undefined, responseData?.message, error instanceof Error ? undefined : error.message]
     .find((value): value is string => typeof value === 'string' && value.length > 0)
+  const retryAfterSeconds = typeof error.retryAfterSeconds === 'number' ? error.retryAfterSeconds : undefined
 
   return {
     httpStatus,
     responseCode,
     message,
+    retryAfterSeconds,
     name: typeof error.name === 'string' ? error.name : undefined,
   }
+}
+
+function formatRetryDelay(seconds: number): string {
+  if (seconds === 0) return 'now'
+
+  const hours = Math.floor(seconds / 3600)
+  const minutes = Math.floor((seconds % 3600) / 60)
+  const remainingSeconds = seconds % 60
+  const parts: string[] = []
+
+  if (hours) parts.push(`${hours} hour${hours === 1 ? '' : 's'}`)
+  if (minutes) parts.push(`${minutes} minute${minutes === 1 ? '' : 's'}`)
+  if (remainingSeconds) parts.push(`${remainingSeconds} second${remainingSeconds === 1 ? '' : 's'}`)
+
+  return parts.join(' ')
+}
+
+function getRateLimitMessage(details: ErrorDetails): string {
+  const serverMessage = sanitizeApiMessage(details.message)
+  const baseMessage = serverMessage ?? 'Too many requests.'
+
+  if (details.retryAfterSeconds !== undefined) {
+    const withoutGenericRetry = baseMessage.replace(/\s*(?:please )?try again later\.?$/i, '').trim()
+    const prefix = withoutGenericRetry || 'Too many requests.'
+    const delay = details.retryAfterSeconds === 0 ? 'now' : `in ${formatRetryDelay(details.retryAfterSeconds)}`
+    return `${prefix} Please try again ${delay}.`
+  }
+
+  if (serverMessage && /try again|retry/i.test(serverMessage)) return serverMessage
+  return `${baseMessage} Please try again later.`
 }
 
 function isNetworkFailure(error: unknown, details: ErrorDetails): boolean {
@@ -110,11 +149,21 @@ export function mapApiError(error: unknown): MappedApiError {
     }
   }
 
+  if (httpStatus === 429) {
+    return {
+      category: 'rate_limited',
+      message: getRateLimitMessage(details),
+      httpStatus,
+      responseCode,
+      retryAfterSeconds: details.retryAfterSeconds,
+    }
+  }
+
   if ((httpStatus !== undefined && httpStatus >= 400 && httpStatus < 500) || responseCode?.startsWith('E')) {
     return {
       category: 'business',
       message: sanitizeApiMessage(details.message)
-        ?? (httpStatus === 429 ? 'Too many requests. Please try again later.' : 'The request could not be completed.'),
+        ?? 'The request could not be completed.',
       httpStatus,
       responseCode,
     }
