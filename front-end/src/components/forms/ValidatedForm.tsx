@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import type { ComponentProps, ReactNode } from 'react'
 import { normalizeApiResponse } from '../../api/httpClient'
+import { mapApiError } from '../../api/errors'
 import { mapApiValidationErrors } from '../../api/validation'
 import type { NormalizedApiResponse } from '../../api/types'
 import { Alert } from '../ui'
@@ -58,7 +59,10 @@ export function ValidatedForm({ children, validate, onValidSubmit, onReset, ...p
     })
     const mapped = mapApiValidationErrors(response, fields)
     setServerErrors(mapped.fieldErrors)
-    setFormError(mapped.formMessage)
+    const isValidationResponse = response.httpStatus === 400 && response.responseCode === 'E001'
+    setFormError(isValidationResponse
+      ? mapped.formMessage
+      : response.isSuccess ? undefined : mapApiError(response).message)
     Object.keys(mapped.fieldErrors).forEach((name) => touched.current.add(name))
   }
 
@@ -99,7 +103,7 @@ export function ValidatedForm({ children, validate, onValidSubmit, onReset, ...p
             if (result instanceof Response) applyApiResponse(form, await normalizeApiResponse(result))
             else if (result) applyApiResponse(form, result)
           } catch (error) {
-            setFormError(error instanceof Error ? error.message : 'Unable to submit the form.')
+            setFormError(mapApiError(error).message)
           }
         }
       }}
