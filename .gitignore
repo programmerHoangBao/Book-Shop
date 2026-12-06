@@ -16,3 +16,4 @@
 /back-end/appsettings.Production.json
 /.env
 /back-end/Credentials
+/front-end/API-Description.md

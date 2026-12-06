@@ -81,6 +81,27 @@
   border-radius: var(--radius-control);
 }
 
+.ui-toasts {
+  position: fixed;
+  z-index: 10;
+  inset-inline-end: var(--page-gutter);
+  bottom: max(var(--page-gutter), env(safe-area-inset-bottom));
+  width: min(26rem, 100% - 2 * var(--page-gutter));
+  max-height: 50dvh;
+  overflow: auto;
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ui-toast {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-3);
+}
+
 .ui-card, .ui-dialog {
   background: var(--color-surface);
   color: var(--color-text);
@@ -104,6 +125,14 @@
   margin-bottom: var(--space-4);
 }
 .ui-dialog-header h2 { margin: 0; overflow-wrap: anywhere; }
+.ui-dialog-description { margin: 0 0 var(--space-4); overflow-wrap: anywhere; }
+.ui-dialog-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+}
 
 .ui-table-scroll { max-width: 100%; overflow-x: auto; }
 .ui-table { width: 100%; border-collapse: collapse; }
@@ -116,7 +145,85 @@
 }
 .ui-table thead { background: var(--color-selected); }
 
+.catalog-load-more { display: flex; justify-content: center; margin-block: var(--space-5); }
+.catalog-controls { display: flex; align-items: center; gap: var(--space-2); margin-block: var(--space-4); }
+.catalog-controls select { min-height: var(--control-height); padding: var(--space-2) var(--space-3); border: 1px solid var(--color-control-border); border-radius: var(--radius-control); background: var(--color-surface); color: var(--color-text); font: inherit; }
+.catalog-end { margin-block: var(--space-5); color: var(--color-muted); text-align: center; }
+.book-detail-cover { display: block; max-width: min(18rem, 100%); max-height: 30rem; object-fit: contain; margin-block: var(--space-5); }
+.book-price { margin-block: var(--space-3); font-size: var(--text-lead); font-weight: 700; }
+.book-created-at { color: var(--color-muted); font-size: var(--text-small); }
+
+.ui-pagination {
+  display: grid;
+  gap: var(--space-3);
+  margin-block: var(--space-4);
+}
+.ui-pagination-summary {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: var(--text-small);
+}
+.ui-pagination-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.ui-pagination-pages {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ui-pagination-page {
+  min-width: var(--control-height);
+  padding-inline: var(--space-2);
+}
+.ui-pagination-page[aria-current="page"] {
+  color: var(--color-on-brand);
+  background: var(--color-brand);
+  border-color: var(--color-brand);
+  cursor: default;
+}
+.ui-pagination-page[aria-current="page"]:hover:enabled { background: var(--color-brand); }
+.ui-pagination-ellipsis {
+  display: inline-flex;
+  min-width: 1.5rem;
+  justify-content: center;
+  color: var(--color-muted);
+}
+.ui-pagination :focus-visible { outline-offset: 2px; }
+
+@media (max-width: 30rem) {
+  .ui-pagination-nav { flex-wrap: wrap; justify-content: center; }
+  .ui-pagination-step { flex: 1 1 5rem; }
+  .ui-pagination-pages { order: -1; width: 100%; }
+}
+
+@media (max-width: 30rem) {
+  .ui-card[data-padded="true"], .ui-dialog { padding: var(--space-4); }
+  .ui-table th, .ui-table td { padding: var(--space-2); }
+  .ui-dialog-actions { display: grid; grid-template-columns: minmax(0, 1fr); }
+}
+
 .ui-loading { display: inline-flex; align-items: center; gap: var(--space-2); color: var(--color-muted); }
+.ui-async-state, .ui-async-error { display: grid; justify-items: start; gap: var(--space-3); }
+.ui-async-state { margin-block: var(--space-4); }
+.ui-empty-state {
+  width: 100%;
+  padding: var(--space-5);
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius-panel);
+  background: var(--color-surface);
+}
+.ui-empty-state h2, .ui-empty-state p { margin: 0; }
+.ui-empty-state p { color: var(--color-muted); }
+.ui-mutation-feedback { margin-block: var(--space-3); }
+.ui-form-fields { min-width: 0; margin: 0; padding: 0; border: 0; }
 .ui-spinner {
   flex: none;
   width: 1em;

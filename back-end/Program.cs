@@ -1,4 +1,4 @@
-﻿using back_end.Data;
+using back_end.Data;
 using back_end.Middleware;
 using back_end.Settings;
 using Microsoft.EntityFrameworkCore;
@@ -35,6 +35,7 @@ builder.Services.AddCors(options =>
 {
     options.AddPolicy("Frontend", policy => policy
         .WithOrigins(allowedCorsOrigins)
+        .WithExposedHeaders("Retry-After")
         .AllowAnyHeader()
         .AllowAnyMethod());
 });
