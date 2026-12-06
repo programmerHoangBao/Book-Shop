@@ -17,6 +17,21 @@ export function NotFoundPage({ missingBook = false }: { missingBook?: boolean })
   )
 }
 
+export function ForbiddenPage() {
+  return (
+    <>
+      <h1>Access denied</h1>
+      <p className="introduction" role="alert">
+        Your account does not have permission to view this page.
+      </p>
+      <div className="recovery-actions">
+        <Link to="/catalog">Browse the catalog</Link>
+        <Link to="/">Return to the reading shelf</Link>
+      </div>
+    </>
+  )
+}
+
 export function ErrorFallback({ application = false }: { application?: boolean }) {
   const content = (
     <>

@@ -2,12 +2,21 @@ import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { Link, NavLink, useLocation } from 'react-router'
 import { Button } from '../components/ui'
+import { useAuth } from '../auth/AuthProvider'
+import { hasAnyRole, type AppRole } from '../auth/roles'
 import './AppLayout.css'
+
+const roleNavigation: { to: string; label: string; allowedRoles: readonly AppRole[] }[] = [
+  { to: '/account', label: 'My account', allowedRoles: ['Customer'] },
+  { to: '/staff', label: 'Staff', allowedRoles: ['Manager', 'Employee'] },
+  { to: '/admin', label: 'Admin', allowedRoles: ['Admin'] },
+]
 
 function MainNavigation() {
   const [open, setOpen] = useState(false)
   const navigation = useRef<HTMLElement>(null)
   const toggle = useRef<HTMLButtonElement>(null)
+  const { isAuthenticated, roles, logout } = useAuth()
 
   useEffect(() => {
     if (!open) return
@@ -52,10 +61,14 @@ function MainNavigation() {
       </Button>
       <ul id="main-nav-links" className="nav-links" data-open={open}>
         <li><NavLink to="/catalog">Catalog</NavLink></li>
-        <li><NavLink to="/account">My account</NavLink></li>
-        <li><NavLink to="/staff">Staff</NavLink></li>
-        <li><NavLink to="/admin">Admin</NavLink></li>
-        <li><NavLink className="sign-in" to="/login">Sign in</NavLink></li>
+        {isAuthenticated
+          ? roleNavigation.filter(({ allowedRoles }) => hasAnyRole(roles, allowedRoles)).map(({ to, label }) => (
+              <li key={to}><NavLink to={to}>{label}</NavLink></li>
+            ))
+          : <li><NavLink className="sign-in" to="/login">Sign in</NavLink></li>}
+        {isAuthenticated && (
+          <li><button className="nav-action" type="button" onClick={() => void logout()}>Sign out</button></li>
+        )}
       </ul>
     </nav>
   )
