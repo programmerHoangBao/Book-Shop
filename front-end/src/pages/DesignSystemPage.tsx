@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { ValidatedForm } from '../components/forms/ValidatedForm'
-import { Alert, Badge, Button, Card, ConfirmationDialog, Dialog, Input, LoadingIndicator, Table, useToast } from '../components/ui'
+import { Alert, Badge, Button, Card, ConfirmationDialog, Dialog, Input, LoadingIndicator, PaginationControls, Table, useToast } from '../components/ui'
 import './DesignSystemPage.css'
 
 function validateTitle(values: FormData) {
@@ -16,6 +16,7 @@ export default function DesignSystemPage() {
   const [title, setTitle] = useState('')
   const [open, setOpen] = useState(false)
   const [confirmDiscard, setConfirmDiscard] = useState(false)
+  const [demoPage, setDemoPage] = useState(4)
 
   function requestReset() {
     if (title) setConfirmDiscard(true)
@@ -109,6 +110,16 @@ export default function DesignSystemPage() {
               <tr><th scope="row">Wide</th><td>72 rem</td><td>2 rem</td></tr>
             </tbody>
           </Table>
+        </Card>
+        <Card>
+          <h2>Page navigation</h2>
+          <p>Choose a page to preview the controls used with paged API results.</p>
+          <PaginationControls
+            currentPage={demoPage}
+            pageSize={10}
+            totalItems={120}
+            onPageChange={setDemoPage}
+          />
         </Card>
       </div>
     </>

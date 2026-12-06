@@ -110,6 +110,7 @@ Import the following components from `src/components/ui`:
 | `Dialog` | Control visibility with `open` and `onDismiss`. Supply a `title` for the accessible name. The native modal supports Escape and restores focus. |
 | `ConfirmationDialog` | Supply a `title`, a `description` explaining the consequence, and an explicit `confirmLabel` such as “Delete book” or “Refund payment”. |
 | `Table` | Supply a `caption` and native table sections with scoped headers. Wide tables scroll inside a keyboard-focusable region. |
+| `PaginationControls` | Control page-number results with `currentPage`, `totalPages` or `totalItems` plus `pageSize`, and `onPageChange`. It shows a compact page range and item count when available. |
 | `Card` | Group related content in an article. Set `padded={false}` for edge-to-edge artwork. |
 | `LoadingIndicator` | Supply a visible `label` for the operation. The spinner respects the reduced-motion preference. |
 | `AsyncState` | Present query loading, empty, error/retry, and success states consistently. |
@@ -117,6 +118,23 @@ Import the following components from `src/components/ui`:
 | `useToast` | Returns a `notify` function for operation feedback. The shared `ToastProvider` keeps notifications visible across route changes. |
 
 Use `AsyncState` around page query results. For errors, supply `onRetry` only when another request is safe; if the response includes `Retry-After`, the retry button stays disabled until that delay passes. Retries are always user initiated. `MutationFeedback` follows the same pattern for writes, but only shows a retry button when its caller supplies `onRetry` with a safe strategy such as reusing the same idempotency key.
+
+For page-number endpoints, pass the selected page as the backend's `pageNumber` query parameter. Keep the selected page in the page component and use the returned pagination metadata to render the controls:
+
+```tsx
+<PaginationControls
+  currentPage={result.data.currentPage ?? pageNumber}
+  pageSize={result.data.pageSize ?? pageSize}
+  totalItems={result.data.totalItems}
+  totalPages={result.data.totalPages}
+  onPageChange={(nextPage) => {
+    setPageNumber(nextPage)
+    loadOrders({ pageNumber: nextPage, pageSize })
+  }}
+/>
+```
+
+Page numbers are one-based. The control is hidden when the result has zero or one page; it clamps an out-of-range displayed page and disables navigation while the caller is loading. Pass `disabled` during a query if page changes should wait for the current request. The backend remains responsible for validating page parameters and authorizing the data request.
 
 ```tsx
 {loading ? <AsyncState status="loading" label="Loading orders…" />
