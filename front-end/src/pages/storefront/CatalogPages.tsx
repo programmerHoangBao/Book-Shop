@@ -177,7 +177,7 @@ export function CatalogPage() {
           : <>
               {books.length === 0
                 ? <AsyncState status="empty" title="No books available" message="There are no books to show right now." />
-                : <ul className="shelf" aria-label="Books in the catalog">
+                : <ul className="shelf" role="list" aria-label="Books in the catalog">
                     {books.map((book) => (
                       <li key={book.id}><CatalogBookCard book={book} /></li>
                     ))}
@@ -250,7 +250,15 @@ export function BookPage() {
     )
   }
 
-  if (loading) return <AsyncState status="loading" label="Loading book…" />
+  if (loading) {
+    return (
+      <>
+        <Link className="back-link" to="/catalog">Catalog</Link>
+        <h1>Book details</h1>
+        <AsyncState status="loading" label="Loading book…" />
+      </>
+    )
+  }
   if (missing) return <NotFoundPage missingBook />
   if (error) {
     return (

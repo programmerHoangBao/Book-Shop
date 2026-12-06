@@ -20,6 +20,10 @@ export function Dialog({ open, title, description, role = 'dialog', onDismiss, c
     const dialog = ref.current
     if (!dialog || !open) return
     dialog.showModal()
+    const firstFocusable = dialog.querySelector<HTMLElement>(
+      '[autofocus], button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), a[href], [tabindex]:not([tabindex="-1"])',
+    )
+    firstFocusable?.focus()
     return () => { if (dialog.open) dialog.close() }
   }, [open])
 

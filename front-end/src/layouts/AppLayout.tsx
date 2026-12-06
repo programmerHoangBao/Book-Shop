@@ -56,6 +56,7 @@ function MainNavigation() {
       }}
     >
       <Button variant="secondary" className="menu-toggle" ref={toggle}
+        aria-label={open ? 'Close navigation menu' : 'Open navigation menu'}
         aria-expanded={open} aria-controls="main-nav-links" onClick={() => setOpen(!open)}>
         Menu <span className="menu-chevron" aria-hidden="true" />
       </Button>
@@ -96,7 +97,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
         </Link>
         <MainNavigation key={key} />
       </header>
-      <main className="page-container" id="main-content" tabIndex={-1} ref={content}>
+      <main className="page-container" id="main-content" aria-label="Main content" tabIndex={-1} ref={content}>
         {children}
       </main>
       <footer className="site-footer">

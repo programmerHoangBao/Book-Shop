@@ -16,6 +16,7 @@ type ValidatedFormProps = FormProps & {
   /** Supply only when retrying is safe and reuses the same idempotency key or operation token. */
   onRetry?: (values: FormData) => SubmitResult | Promise<SubmitResult>
   successMessage?: string
+  fieldsLabel?: string
 }
 
 function isField(element: EventTarget) {
@@ -30,7 +31,7 @@ function cloneFormData(values: FormData): FormData {
   return copy
 }
 
-export function ValidatedForm({ children, validate, onValidSubmit, onRetry, successMessage, onReset, ...props }: ValidatedFormProps) {
+export function ValidatedForm({ children, validate, onValidSubmit, onRetry, successMessage, fieldsLabel = 'Form fields', onReset, ...props }: ValidatedFormProps) {
   const [errors, setErrors] = useState<FieldErrors>(Object.create(null))
   const [serverErrors, setServerErrors] = useState<FieldErrors>(Object.create(null))
   const [formError, setFormError] = useState<string>()
@@ -183,6 +184,7 @@ export function ValidatedForm({ children, validate, onValidSubmit, onRetry, succ
       />
       {formError && <Alert tone="danger">{formError}</Alert>}
       <fieldset className="ui-form-fields" disabled={isSubmitting}>
+        <legend className="visually-hidden">{fieldsLabel}</legend>
         {children({ ...serverErrors, ...errors }, { isSubmitting })}
       </fieldset>
     </form>

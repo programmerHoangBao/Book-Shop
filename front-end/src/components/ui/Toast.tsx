@@ -30,11 +30,18 @@ function Toast({ notice, dismiss }: { notice: Notice; dismiss: (id: number) => v
     <li className="ui-alert ui-toast" data-tone={notice.kind === 'error' ? 'danger' : 'success'}
       onMouseEnter={() => setHovered(true)} onMouseLeave={() => setHovered(false)}
       onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}>
-      <div id={messageId}>
+      <div id={messageId} role={notice.kind === 'error' ? 'alert' : 'status'} aria-atomic="true">
         <strong>{notice.kind === 'error' ? 'Error' : 'Success'}</strong>
         <div>{notice.message}</div>
       </div>
-      <Button variant="secondary" aria-describedby={messageId} onClick={() => dismiss(notice.id)}>Dismiss</Button>
+      <Button
+        variant="secondary"
+        aria-label={`Dismiss ${notice.kind} notification`}
+        aria-describedby={messageId}
+        onClick={() => dismiss(notice.id)}
+      >
+        Dismiss
+      </Button>
     </li>
   )
 }
@@ -55,9 +62,11 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   return (
     <ToastContext.Provider value={notify}>
       {children}
-      <ol className="ui-toasts" aria-label="Notifications" aria-live="polite" aria-relevant="additions">
-        {notices.map((notice) => <Toast key={notice.id} notice={notice} dismiss={dismiss} />)}
-      </ol>
+      <div role="region" aria-label="Notifications">
+        <ol className="ui-toasts">
+          {notices.map((notice) => <Toast key={notice.id} notice={notice} dismiss={dismiss} />)}
+        </ol>
+      </div>
     </ToastContext.Provider>
   )
 }
