@@ -21,6 +21,7 @@ Copy `.env.example` to `.env.local` inside `front-end/` for local settings. For 
 | --- | --- |
 | `VITE_API_BASE_URL` | API base including its path. Defaults to `/api` on the storefront origin. If the backend runs on another origin, supply its full URL including `/api`. |
 | `VITE_GOOGLE_CLIENT_ID` | Optional public Google web client ID. Use the same ID as the backend's `Authentication:Google:ClientId`. The frontend also accepts `Google_Client_Id` when the Vite-prefixed value is blank or unset. |
+| `VITE_CURRENCY_CODE` | ISO 4217 currency used to display book prices. Defaults to `USD`. |
 
 Use `apiFetch`, `apiJson`, and `apiFormData` from `src/api/httpClient.ts` for backend requests. Each accepts an endpoint relative to the configured API base and returns a native `Response`. Pass that response to `normalizeApiResponse` to parse its body and unwrap the common envelope when present.
 
@@ -64,7 +65,9 @@ All three helpers accept fetch options and a `query` object or `URLSearchParams`
 await apiFetch('protected/endpoint', { requiresAuth: true })
 ```
 
-`src/config/env.ts` also exports `googleClientId`, which is `undefined` when omitted. The browser can read both settings. Keep OAuth client secrets and backend credentials on the server.
+`src/config/env.ts` exports `apiBaseUrl`, `googleClientId`, and `currencyCode`. Keep OAuth client secrets and backend credentials on the server.
+
+Use `formatCurrency`, `formatQuantity`, and `formatUtcDateTime` from `src/formatters/format.ts` for consistent numeric and date display. Currency formatting uses `VITE_CURRENCY_CODE` and the viewer's locale. UTC timestamps are converted to the viewer's local time for display; date-only values keep their calendar date. Date-range query values remain UTC ISO strings: keep `startDate` inclusive and `endDate` exclusive, and never send a localized display string back as a filter bound.
 
 ## Build and run in production
 

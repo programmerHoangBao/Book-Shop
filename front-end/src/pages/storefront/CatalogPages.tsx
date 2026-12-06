@@ -3,10 +3,12 @@ import { Link, useParams, useSearchParams } from 'react-router'
 import { apiFetch, normalizeApiResponse } from '../../api/httpClient'
 import { subscribeToQueryInvalidation } from '../../api/queryInvalidation'
 import type { ItemsResponse } from '../../api/types'
+import { currencyCode } from '../../config/env'
 import { AsyncState, Button } from '../../components/ui'
 import { CatalogBookCard } from '../../features/books/CatalogBookCard'
 import type { PublicBook } from '../../features/books/PublicBook'
 import { readingShelf } from '../../features/books/readingShelf'
+import { formatCurrency, formatQuantity, formatUtcDateTime } from '../../formatters/format'
 import { NotFoundPage } from '../ErrorPages'
 
 const catalogPageSize = 10
@@ -166,7 +168,7 @@ export function CatalogPage() {
         <label htmlFor="catalog-page-size">Books per batch</label>
         <select id="catalog-page-size" value={pageSize} onChange={(event) => changePageSize(Number(event.target.value))}>
           {[...new Set([...pageSizeOptions, pageSize])].sort((left, right) => left - right).map((size) => (
-            <option key={size} value={size}>{size}</option>
+            <option key={size} value={size}>{formatQuantity(size)}</option>
           ))}
         </select>
       </div>
@@ -276,10 +278,12 @@ export function BookPage() {
       <Link className="back-link" to="/catalog">Catalog</Link>
       <h1>{book.name}</h1>
       {book.author && <p className="introduction">{book.author}</p>}
+      {typeof book.price === 'number' && <p className="book-price">{formatCurrency(book.price, currencyCode)}</p>}
       {book.imageUrls?.[0] && <img className="book-detail-cover" src={book.imageUrls[0]} alt={`${book.name} cover`} />}
       {book.description && <p className="reading-passage">{book.description}</p>}
       {book.publisher && <p>Publisher: {book.publisher}</p>}
       {book.category?.name && <p>Category: {book.category.name}</p>}
+      {book.createdAt && <p className="book-created-at">Added <time dateTime={book.createdAt}>{formatUtcDateTime(book.createdAt)}</time></p>}
     </>
   )
 }

@@ -15,4 +15,5 @@
 .catalog-book-details h2 a { text-decoration: none; text-underline-offset: .2em; }
 .catalog-book-details h2 a:hover { text-decoration: underline; }
 .catalog-book-author { color: var(--color-muted); }
+.catalog-book-price { font-weight: 700; }
 .catalog-book-description { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }

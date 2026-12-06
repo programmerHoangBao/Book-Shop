@@ -1,4 +1,5 @@
 import { Button } from './Button'
+import { formatQuantity } from '../../formatters/format'
 
 type PaginationControlsProps = {
   currentPage: number
@@ -51,8 +52,8 @@ export function PaginationControls({
     <div className="ui-pagination">
       <p className="ui-pagination-summary" aria-live="polite">
         {hasItemCount
-          ? `Showing ${firstItem}–${lastItem} of ${totalItems} · Page ${page} of ${pageCount}`
-          : `Page ${page} of ${pageCount}`}
+          ? `Showing ${formatQuantity(firstItem)}–${formatQuantity(lastItem)} of ${formatQuantity(totalItems)} · Page ${formatQuantity(page)} of ${formatQuantity(pageCount)}`
+          : `Page ${formatQuantity(page)} of ${formatQuantity(pageCount)}`}
       </p>
       <nav className="ui-pagination-nav" aria-label={ariaLabel}>
         <Button
@@ -75,13 +76,13 @@ export function PaginationControls({
                 <Button
                   variant="secondary"
                   className="ui-pagination-page"
-                  aria-label={`Page ${pageNumber}`}
+                  aria-label={`Page ${formatQuantity(pageNumber)}`}
                   aria-current={pageNumber === page ? 'page' : undefined}
                   data-current={pageNumber === page}
                   onClick={() => changePage(pageNumber)}
                   disabled={disabled}
                 >
-                  {pageNumber}
+                  {formatQuantity(pageNumber)}
                 </Button>
               </li>
             )
