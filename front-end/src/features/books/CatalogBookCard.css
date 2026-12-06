@@ -1,0 +1,18 @@
+.catalog-book-card { overflow: hidden; }
+.catalog-book-artwork {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 3 / 4;
+  padding: var(--space-4);
+  background: var(--color-selected);
+  color: var(--color-muted);
+  text-align: center;
+}
+.catalog-book-artwork img { width: 100%; height: 100%; object-fit: contain; }
+.catalog-book-details { display: grid; gap: var(--space-2); padding: var(--space-4); }
+.catalog-book-details h2, .catalog-book-details p { margin: 0; }
+.catalog-book-details h2 { font-size: var(--text-lead); }
+.catalog-book-details h2 a { text-decoration: none; text-underline-offset: .2em; }
+.catalog-book-details h2 a:hover { text-decoration: underline; }
+.catalog-book-author { color: var(--color-muted); }
+.catalog-book-description { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }

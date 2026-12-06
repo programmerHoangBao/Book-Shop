@@ -1,6 +1,6 @@
 # Book Shop frontend
 
-A React and TypeScript application built with Vite. The starter page displays three locally defined books with expandable opening passages and runs independently of the backend.
+A React and TypeScript application built with Vite. The reading shelf displays three locally defined books with expandable opening passages and runs independently of the backend. The public catalog loads books from the backend and supports cursor-based loading.
 
 ## Development
 
@@ -90,7 +90,7 @@ React Router handles browser history and direct links. The production server ser
 | Admin, Manager, Employee | `/staff`, with `orders`, `inventory`, `returns`, and `reports` |
 | Admin | `/admin`, with `catalog`, `categories`, `stores`, `users`, and `promotions` |
 
-The catalog and book details use the starter reading shelf. Sign-in, registration, and the account and operations pages are navigable placeholders. Account, staff, and admin routes require a matching role claim; visitors without a session are sent to sign-in, and signed-in users without the required role see an access-denied page. The navigation only shows sections available to the signed-in user's roles. These client-side guards improve navigation and user experience; the backend must still enforce authorization on API endpoints.
+The home page uses the starter reading shelf. The public catalog loads `GET /api/books` in pages of 10, appending each page when the user selects **Load more books** and stopping when `nextCursor` is null. Catalog and book-detail requests use the public endpoints. Sign-in, registration, and the account and operations pages are navigable placeholders. Account, staff, and admin routes require a matching role claim; visitors without a session are sent to sign-in, and signed-in users without the required role see an access-denied page. The navigation only shows sections available to the signed-in user's roles. These client-side guards improve navigation and user experience; the backend must still enforce authorization on API endpoints.
 
 Unknown URLs and missing book IDs show a not-found page with links to the catalog and reading shelf. If a routed page fails to render, the shared navigation stays available and a new navigation clears the route error. If the router, layout, or a shared provider fails to render, a standalone screen offers a reload and a direct link home.
 

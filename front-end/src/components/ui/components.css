@@ -145,6 +145,10 @@
 }
 .ui-table thead { background: var(--color-selected); }
 
+.catalog-load-more { display: flex; justify-content: center; margin-block: var(--space-5); }
+.catalog-end { margin-block: var(--space-5); color: var(--color-muted); text-align: center; }
+.book-detail-cover { display: block; max-width: min(18rem, 100%); max-height: 30rem; object-fit: contain; margin-block: var(--space-5); }
+
 .ui-pagination {
   display: grid;
   gap: var(--space-3);
